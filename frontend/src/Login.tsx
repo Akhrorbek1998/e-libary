@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Library } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "./api";
 
@@ -7,10 +8,14 @@ export default function Login() {
   const [error, setError] = useState("");
   const [show, setShow] = useState(false);
 
+  // Avval kirilgan email'lar (parol saqlanmaydi)
+  const emails: string[] = JSON.parse(localStorage.getItem("emails") ?? "[]");
+
   async function login(form: FormData) {
     try {
       const { data } = await api.post("/login", Object.fromEntries(form));
       localStorage.setItem("token", data.token);
+      localStorage.setItem("emails", JSON.stringify([...new Set([String(form.get("email")), ...emails])].slice(0, 5)));
       localStorage.setItem("user", JSON.stringify(data.user));
       navigate("/");
     } catch {
@@ -31,8 +36,8 @@ export default function Login() {
         }}
       >
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-100 text-3xl">
-            📚
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
+            <Library size={32} />
           </div>
           <h1 className="text-2xl font-bold">Elektron kutubxona</h1>
           <p className="text-sm text-slate-500">Hisobingizga kiring</p>
@@ -40,12 +45,16 @@ export default function Login() {
 
         <label className="block text-sm font-medium">
           Email
-          <input className={input} name="email" type="email" placeholder="ism@uni.uz" required />
+          <input className={input} name="email" type="email" autoComplete="username" list="emails" placeholder="ism@uni.uz" required />
         </label>
+
+        <datalist id="emails">
+          {emails.map((email) => <option key={email} value={email} />)}
+        </datalist>
 
         <label className="block text-sm font-medium">
           Parol
-          <input className={input} name="password" type={show ? "text" : "password"} placeholder="••••••••" required />
+          <input className={input} name="password" autoComplete="current-password" type={show ? "text" : "password"} placeholder="••••••••" required />
         </label>
 
         <label className="flex items-center gap-2 text-sm text-slate-600">

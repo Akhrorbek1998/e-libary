@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
+import { BookOpen, GraduationCap, Library } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
 
@@ -31,7 +32,7 @@ export default function Catalog() {
       .then((res) => setBooks(res.data))
       .catch((err) => {
         if (err.response?.status === 401) {
-          localStorage.clear();
+          localStorage.removeItem("token");
           navigate("/login");
         }
       });
@@ -50,22 +51,22 @@ export default function Catalog() {
         transition={{ duration: 0.6 }}
         className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-violet-700 to-sky-500 p-10 text-white shadow-xl"
       >
-        {["📘", "📗", "📙"].map((icon, i) => (
+        {[BookOpen, GraduationCap, Library].map((Icon, i) => (
           <motion.span
-            key={icon}
-            className="absolute hidden text-6xl md:block"
+            key={i}
+            className="absolute hidden text-white/60 md:block"
             style={{ right: 60 + i * 110, top: 40 + (i % 2) * 70 }}
             animate={{ y: [0, -18, 0], rotate: [-8, 8, -8] }}
             transition={{ duration: 4 + i, repeat: Infinity }}
           >
-            {icon}
+            <Icon size={56} />
           </motion.span>
         ))}
         <h1 className="text-3xl font-bold">Qaysi kitobni qidiryapsiz?</h1>
         <p className="mt-1 text-indigo-100">Universitet kutubxonasi katalogi</p>
         <input
           className="mt-5 w-full max-w-xl rounded-xl bg-white p-3 text-slate-800 outline-none"
-          placeholder="🔍 Kitob nomi yoki muallif..."
+          placeholder="Kitob nomi yoki muallif..."
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

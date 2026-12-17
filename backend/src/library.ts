@@ -112,6 +112,23 @@ library.get("/loans", staff, async (_req, res) => {
   }));
 });
 
+// Admin: barcha foydalanuvchilar va bloklash
+library.get("/admin/users", allow("ADMIN"), async (_req, res) => {
+  res.json(await prisma.user.findMany({
+    select: { id: true, fullName: true, email: true, role: true, isActive: true },
+    orderBy: { id: "asc" },
+  }));
+});
+library.patch("/admin/users/:id", allow("ADMIN"), async (req, res) => {
+  const userId = id.parse(req.params.id);
+  const { isActive } = z.object({ isActive: z.boolean() }).parse(req.body);
+  if (userId === res.locals.user.id) {
+    return res.status(409).json({ message: "O'zingizni bloklay olmaysiz" });
+  }
+  await prisma.user.update({ where: { id: userId }, data: { isActive } });
+  res.json({ message: "Saqlandi" });
+});
+
 // Xatolarni bitta joyda ushlash
 library.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);

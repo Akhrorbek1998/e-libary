@@ -1,0 +1,105 @@
+import { Router } from "express";
+import type { Request, Response, NextFunction } from "express";
+import { z } from "zod";
+import { prisma } from "./db.js";
+import { allow } from "./auth.js";
+
+export const library = Router();
+const staff = allow("ADMIN", "LIBRARIAN");
+const id = z.coerce.number().int().positive();
+
+// Kategoriyalar
+library.get("/categories", allow(), async (_req, res) => {
+  res.json(await prisma.category.findMany());
+});
+library.post("/categories", staff, async (req, res) => {
+  const data = z.object({ name: z.string().min(2) }).parse(req.body);
+  res.status(201).json(await prisma.category.create({ data }));
+});
+
+// Kitoblar: ro'yxat va qidiruv
+library.get("/books", allow(), async (req, res) => {
+  const q = String(req.query.q ?? "");
+  const books = await prisma.book.findMany({
+    where: {
+      OR: [
+        { title: { contains: q, mode: "insensitive" } },
+        { author: { contains: q, mode: "insensitive" } },
+      ],
+    },
+    include: { category: true, copies: true },
+  });
+  res.json(books);
+});
+library.post("/books", staff, async (req, res) => {
+  const data = z.object({
+    title: z.string().min(1),
+    author: z.string().min(1),
+    categoryId: id,
+    year: z.number().int().optional(),
+    isbn: z.string().optional(),
+    description: z.string().optional(),
+  }).parse(req.body);
+  res.status(201).json(await prisma.book.create({ data }));
+});
+
+// Nusxa qo'shish
+library.post("/copies", staff, async (req, res) => {
+  const data = z.object({ bookId: id, inventoryNumber: z.string().min(1) }).parse(req.body);
+  res.status(201).json(await prisma.bookCopy.create({ data }));
+});
+
+// Kitob berish: ko'pi bilan 3 ta, 14 kunga
+library.post("/loans", staff, async (req, res) => {
+  const { userId, copyId } = z.object({ userId: id, copyId: id }).parse(req.body);
+  const active = await prisma.loan.findMany({ where: { userId, returnedAt: null } });
+
+  if (active.some((l) => l.dueAt < new Date())) {
+    return res.status(409).json({ message: "Muddati o'tgan kitob bor" });
+  }
+  if (active.length >= 3) {
+    return res.status(409).json({ message: "Limit: 3 ta kitob" });
+  }
+
+  const loan = await prisma.$transaction(async (tx) => {
+    // Faqat bo'sh nusxa beriladi
+    const taken = await tx.bookCopy.updateMany({
+      where: { id: copyId, status: "AVAILABLE" },
+      data: { status: "BORROWED" },
+    });
+    if (taken.count === 0) return null;
+    const dueAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    return tx.loan.create({ data: { userId, copyId, dueAt } });
+  });
+
+  if (!loan) return res.status(409).json({ message: "Nusxa bo'sh emas" });
+  res.status(201).json(loan);
+});
+
+// Kitobni qaytarish
+library.post("/loans/:id/return", staff, async (req, res) => {
+  const loanId = id.parse(req.params.id);
+  const loan = await prisma.loan.findUnique({ where: { id: loanId } });
+  if (!loan || loan.returnedAt) {
+    return res.status(404).json({ message: "Faol qarz topilmadi" });
+  }
+  await prisma.$transaction([
+    prisma.loan.update({ where: { id: loanId }, data: { returnedAt: new Date() } }),
+    prisma.bookCopy.update({ where: { id: loan.copyId }, data: { status: "AVAILABLE" } }),
+  ]);
+  res.json({ message: "Qaytarildi" });
+});
+
+// Talabaning o'z kitoblari
+library.get("/my-loans", allow(), async (_req, res) => {
+  res.json(await prisma.loan.findMany({
+    where: { userId: res.locals.user.id },
+    include: { copy: { include: { book: true } } },
+  }));
+});
+
+// Xatolarni bitta joyda ushlash
+library.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(400).json({ message: "So'rov noto'g'ri yoki bunday yozuv bor" });
+});

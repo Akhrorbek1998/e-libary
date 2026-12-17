@@ -4,10 +4,10 @@ import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
-import { PrismaClient } from "@prisma/client";
 import { allow } from "./auth.js";
+import { prisma } from "./db.js";
+import { library } from "./library.js";
 
-const prisma = new PrismaClient();
 const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
@@ -53,5 +53,7 @@ app.post("/api/users", allow("ADMIN"), async (req, res) => {
   });
   res.status(201).json({ id: user.id });
 });
+
+app.use("/api", library);
 
 app.listen(4000, () => console.log("Server: http://localhost:4000"));

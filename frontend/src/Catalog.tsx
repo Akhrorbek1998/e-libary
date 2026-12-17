@@ -9,6 +9,7 @@ type Book = {
   id: number;
   title: string;
   author: string;
+  fileUrl: string | null;
   category: { name: string };
   copies: { status: string }[];
 };
@@ -37,6 +38,18 @@ export default function Catalog() {
         }
       });
   }, [q, navigate]);
+
+  // PDF token bilan yuklab olinib, yangi oynada ochiladi
+  async function read(id: number) {
+    const tab = window.open("", "_blank");
+    try {
+      const res = await api.get(`/books/${id}/file`, { responseType: "blob" });
+      if (tab) tab.location.href = URL.createObjectURL(res.data);
+    } catch {
+      tab?.close();
+      alert("Faylni ochib bo'lmadi");
+    }
+  }
 
   const categories = [...new Set(books.map((b) => b.category.name))];
   const shown = books.filter((b) => !category || b.category.name === category);
@@ -121,6 +134,14 @@ export default function Catalog() {
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${free ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
                   {free ? `Mavjud: ${free}` : "Hozir yo'q"}
                 </span>
+                {b.fileUrl && (
+                  <button
+                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2 text-sm text-white"
+                    onClick={() => read(b.id)}
+                  >
+                    <BookOpen size={16} /> O'qish
+                  </button>
+                )}
               </div>
             </motion.article>
           );

@@ -91,6 +91,23 @@ export default function Staff() {
           <button className={button}>Qo'shish</button>
         </form>
 
+        <form
+          className={card}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            send(`/books/${form.get("bookId")}/file`, form);
+            e.currentTarget.reset();
+          }}
+        >
+          <h2 className="font-semibold">PDF yuklash</h2>
+          <select className={input} name="bookId" required>
+            {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+          </select>
+          <input className={input} name="file" type="file" accept="application/pdf" required />
+          <button className={button}>Yuklash</button>
+        </form>
+
         <form className={card} onSubmit={submit("/loans")}>
           <h2 className="font-semibold">Kitob berish</h2>
           <select className={input} name="userId" required>

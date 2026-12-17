@@ -1,6 +1,9 @@
 import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
+import multer from "multer";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { prisma } from "./db.js";
 import { allow } from "./auth.js";
 
@@ -127,6 +130,33 @@ library.patch("/admin/users/:id", allow("ADMIN"), async (req, res) => {
   }
   await prisma.user.update({ where: { id: userId }, data: { isActive } });
   res.json({ message: "Saqlandi" });
+});
+
+// PDF fayllar uploads papkasida saqlanadi
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: "uploads",
+    filename: (_req, _file, cb) => cb(null, `${randomUUID()}.pdf`),
+  }),
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
+  fileFilter: (_req, file, cb) => cb(null, file.mimetype === "application/pdf"),
+});
+
+// PDF yuklash: faqat xodimlar
+library.post("/books/:id/file", staff, upload.single("file"), async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: "Faqat PDF fayl yuklang" });
+  await prisma.book.update({
+    where: { id: id.parse(req.params.id) },
+    data: { fileUrl: req.file.filename },
+  });
+  res.json({ message: "Yuklandi" });
+});
+
+// PDF o'qish: faqat tizimga kirganlar
+library.get("/books/:id/file", allow(), async (req, res) => {
+  const book = await prisma.book.findUnique({ where: { id: id.parse(req.params.id) } });
+  if (!book?.fileUrl) return res.status(404).json({ message: "Fayl yo'q" });
+  res.sendFile(path.resolve("uploads", book.fileUrl));
 });
 
 // Xatolarni bitta joyda ushlash

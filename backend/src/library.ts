@@ -98,6 +98,20 @@ library.get("/my-loans", allow(), async (_req, res) => {
   }));
 });
 
+// Panel uchun: foydalanuvchilar va faol qarzlar
+library.get("/users", staff, async (_req, res) => {
+  res.json(await prisma.user.findMany({
+    where: { isActive: true },
+    select: { id: true, fullName: true, email: true },
+  }));
+});
+library.get("/loans", staff, async (_req, res) => {
+  res.json(await prisma.loan.findMany({
+    where: { returnedAt: null },
+    include: { user: { select: { fullName: true } }, copy: { include: { book: true } } },
+  }));
+});
+
 // Xatolarni bitta joyda ushlash
 library.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);

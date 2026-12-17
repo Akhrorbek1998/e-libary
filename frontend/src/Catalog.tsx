@@ -1,0 +1,130 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
+import { api } from "./api";
+import Layout from "./Layout";
+
+type Book = {
+  id: number;
+  title: string;
+  author: string;
+  category: { name: string };
+  copies: { status: string }[];
+};
+
+const covers = [
+  "from-indigo-500 to-sky-400",
+  "from-emerald-500 to-teal-400",
+  "from-rose-500 to-orange-400",
+  "from-violet-500 to-fuchsia-400",
+];
+
+export default function Catalog() {
+  const navigate = useNavigate();
+  const [books, setBooks] = useState<Book[]>([]);
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+
+  useEffect(() => {
+    api
+      .get<Book[]>("/books", { params: { q } })
+      .then((res) => setBooks(res.data))
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          localStorage.clear();
+          navigate("/login");
+        }
+      });
+  }, [q, navigate]);
+
+  const categories = [...new Set(books.map((b) => b.category.name))];
+  const shown = books.filter((b) => !category || b.category.name === category);
+  const chip = (active: boolean) =>
+    `cursor-pointer rounded-full px-4 py-1.5 text-sm ${active ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white"}`;
+
+  return (
+    <Layout>
+      <motion.section
+        initial={{ opacity: 0, y: -30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-violet-700 to-sky-500 p-10 text-white shadow-xl"
+      >
+        {["📘", "📗", "📙"].map((icon, i) => (
+          <motion.span
+            key={icon}
+            className="absolute hidden text-6xl md:block"
+            style={{ right: 60 + i * 110, top: 40 + (i % 2) * 70 }}
+            animate={{ y: [0, -18, 0], rotate: [-8, 8, -8] }}
+            transition={{ duration: 4 + i, repeat: Infinity }}
+          >
+            {icon}
+          </motion.span>
+        ))}
+        <h1 className="text-3xl font-bold">Qaysi kitobni qidiryapsiz?</h1>
+        <p className="mt-1 text-indigo-100">Universitet kutubxonasi katalogi</p>
+        <input
+          className="mt-5 w-full max-w-xl rounded-xl bg-white p-3 text-slate-800 outline-none"
+          placeholder="🔍 Kitob nomi yoki muallif..."
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </motion.section>
+
+      <div className="mt-5 grid grid-cols-3 gap-4">
+        {[
+          ["Kitoblar", books.length],
+          ["Kategoriyalar", categories.length],
+          ["Mavjud nusxalar", books.flatMap((b) => b.copies).filter((c) => c.status === "AVAILABLE").length],
+        ].map(([label, value], i) => (
+          <motion.div
+            key={label}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.2 + i * 0.15 }}
+            className="rounded-2xl bg-white p-4 text-center shadow-sm"
+          >
+            <p className="text-3xl font-bold text-indigo-600">{value}</p>
+            <p className="text-sm text-slate-500">{label}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="my-5 flex flex-wrap gap-2">
+        <button className={chip(!category)} onClick={() => setCategory("")}>Barchasi</button>
+        {categories.map((c) => (
+          <button key={c} className={chip(category === c)} onClick={() => setCategory(c)}>{c}</button>
+        ))}
+      </div>
+
+      {shown.length === 0 && <p className="py-10 text-center text-slate-500">Kitob topilmadi</p>}
+
+      <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+        {shown.map((b) => {
+          const free = b.copies.filter((c) => c.status === "AVAILABLE").length;
+          return (
+            <motion.article
+              key={b.id}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              whileHover={{ y: -8, scale: 1.02 }}
+              className="overflow-hidden rounded-2xl bg-white shadow-md hover:shadow-2xl"
+            >
+              <div className={`flex h-44 items-center justify-center bg-gradient-to-br p-4 text-center text-xl font-bold text-white ${covers[b.id % covers.length]}`}>
+                {b.title}
+              </div>
+              <div className="space-y-1 p-4">
+                <h2 className="truncate font-semibold">{b.title}</h2>
+                <p className="text-sm text-slate-500">{b.author}</p>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${free ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+                  {free ? `Mavjud: ${free}` : "Hozir yo'q"}
+                </span>
+              </div>
+            </motion.article>
+          );
+        })}
+      </div>
+    </Layout>
+  );
+}

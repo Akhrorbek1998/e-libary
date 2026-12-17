@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  LIBRARIAN
+  STUDENT
+}
+
+enum CopyStatus {
+  AVAILABLE // javonda bor
+  BORROWED  // berilgan
+  LOST      // yo'qolgan
+}
+
+// Foydalanuvchilar
+model User {
+  id           Int      @id @default(autoincrement())
+  fullName     String
+  email        String   @unique
+  passwordHash String   // parolning o'zi saqlanmaydi
+  role         Role     @default(STUDENT)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  loans        Loan[]
+}
+
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  books Book[]
+}
+
+// Kitob: umumiy ma'lumot
+model Book {
+  id          Int        @id @default(autoincrement())
+  title       String
+  author      String
+  isbn        String?    @unique
+  year        Int?
+  description String?
+  fileUrl     String?    // elektron variant (PDF)
+  category    Category   @relation(fields: [categoryId], references: [id])
+  categoryId  Int
+  copies      BookCopy[]
+}
+
+// Nusxa: javondagi har bir bosma kitob
+model BookCopy {
+  id              Int        @id @default(autoincrement())
+  inventoryNumber String     @unique
+  status          CopyStatus @default(AVAILABLE)
+  book            Book       @relation(fields: [bookId], references: [id])
+  bookId          Int
+  loans           Loan[]
+}
+
+// Qarz: kim, qaysi nusxani, qachon oldi
+model Loan {
+  id         Int       @id @default(autoincrement())
+  user       User      @relation(fields: [userId], references: [id])
+  userId     Int
+  copy       BookCopy  @relation(fields: [copyId], references: [id])
+  copyId     Int
+  borrowedAt DateTime  @default(now())
+  dueAt      DateTime  // qaytarish muddati
+  returnedAt DateTime? // bo'sh bo'lsa, hali qaytarilmagan
+}

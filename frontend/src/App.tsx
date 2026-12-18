@@ -3,6 +3,8 @@ import Login from "./Login";
 import Catalog from "./Catalog";
 import Staff from "./Staff";
 import Admin from "./Admin";
+import Dashboard from "./Dashboard";
+import type { ReactNode } from "react";
 import MyLoans from "./MyLoans";
 
 // Token bo'lmasa login sahifasiga yuboradi
@@ -14,9 +16,9 @@ function Private({ staff }: { staff?: boolean }) {
 }
 
 // Faqat admin uchun
-function AdminOnly() {
+function AdminOnly({ children }: { children: ReactNode }) {
   const user = JSON.parse(localStorage.getItem("user") ?? "{}");
-  return user.role === "ADMIN" ? <Admin /> : <Navigate to="/" />;
+  return user.role === "ADMIN" ? children : <Navigate to="/" />;
 }
 
 // Kirgan foydalanuvchining o'z kitoblari
@@ -31,7 +33,8 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<Private />} />
         <Route path="/staff" element={<Private staff />} />
-        <Route path="/admin" element={<AdminOnly />} />
+        <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
+        <Route path="/dashboard" element={<AdminOnly><Dashboard /></AdminOnly>} />
         <Route path="/my" element={<MyOnly />} />
       </Routes>
     </BrowserRouter>

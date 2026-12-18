@@ -144,6 +144,49 @@ library.post("/admin/users/:id/logout", allow("ADMIN"), async (req, res) => {
   res.json({ message: "Foydalanuvchi tizimdan chiqarildi" });
 });
 
+// Admin: statistika paneli uchun ma'lumotlar
+const monthNames = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
+
+library.get("/admin/stats", allow("ADMIN"), async (_req, res) => {
+  const [loans, categories, users, books] = await Promise.all([
+    prisma.loan.findMany({ include: { copy: { include: { book: true } } } }),
+    prisma.category.findMany({ include: { _count: { select: { books: true } } } }),
+    prisma.user.count(),
+    prisma.book.count(),
+  ]);
+
+  // Oxirgi 6 oy bo'yicha berilgan kitoblar soni
+  const now = new Date();
+  const perMonth = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+    const count = loans.filter(
+      (l) => l.borrowedAt.getFullYear() === d.getFullYear() && l.borrowedAt.getMonth() === d.getMonth()
+    ).length;
+    return { month: monthNames[d.getMonth()], count };
+  });
+
+  // Eng ko'p olingan 5 ta kitob
+  const counts = new Map<string, number>();
+  for (const l of loans) counts.set(l.copy.book.title, (counts.get(l.copy.book.title) ?? 0) + 1);
+  const topBooks = [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([title, count]) => ({ title, count }));
+
+  res.json({
+    totals: {
+      books,
+      users,
+      loans: loans.length,
+      active: loans.filter((l) => !l.returnedAt).length,
+      overdue: loans.filter((l) => !l.returnedAt && l.dueAt < now).length,
+    },
+    perMonth,
+    topBooks,
+    categories: categories.map((c) => ({ name: c.name, value: c._count.books })),
+  });
+});
+
 // Admin: barcha foydalanuvchilar va bloklash
 library.get("/admin/users", allow("ADMIN"), async (_req, res) => {
   res.json(await prisma.user.findMany({

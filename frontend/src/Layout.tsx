@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { BookMarked, BookOpen, ClipboardList, Library, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
+import { BarChart3, BookMarked, BookOpen, ClipboardList, Library, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Scene from "./Scene";
 
@@ -49,6 +49,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <NavLink className={link} to="/" end><BookOpen size={18} />Katalog</NavLink>
           <NavLink className={link} to="/my"><BookMarked size={18} />Kitoblarim</NavLink>
           {user.role !== "STUDENT" && <NavLink className={link} to="/staff"><ClipboardList size={18} />Panel</NavLink>}
+          {user.role === "ADMIN" && <NavLink className={link} to="/dashboard"><BarChart3 size={18} />Statistika</NavLink>}
           {user.role === "ADMIN" && <NavLink className={link} to="/admin"><ShieldCheck size={18} />Admin</NavLink>}
           </nav>
 

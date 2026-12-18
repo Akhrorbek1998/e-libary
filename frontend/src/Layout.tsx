@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { BookMarked, BookOpen, ClipboardList, Library, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
+import Scene from "./Scene";
 
 // Saqlangan mavzuni sayt ochilishi bilan qo'llaydi
 document.documentElement.classList.toggle("dark", localStorage.getItem("theme") === "dark");
@@ -32,6 +33,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen text-slate-800">
+      <Scene />
       <header className="sticky top-0 z-20 border-b border-white/50 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 p-3">
           <span className="mr-auto flex items-center gap-2.5 md:mr-4">

@@ -1,25 +1,46 @@
 @import "tailwindcss";
 
+/* Aylantirish chizig'i uchun joy doim ajratiladi: header kengligi o'zgarmaydi */
+html { scrollbar-gutter: stable; }
+
+/* ===== Umumiy fon ===== */
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eef2ff 0%, #fdf2f8 50%, #ecfeff 100%) fixed;
+}
+.dark body { background: linear-gradient(135deg, #0f0a2e 0%, #1e1b4b 50%, #082f49 100%) fixed; }
+
+/* ===== Asosiy tugmalar: yorqin gradient ===== */
+.bg-indigo-600 {
+  background-image: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #d946ef);
+  box-shadow: 0 6px 18px rgb(139 92 246 / 0.35);
+  font-weight: 600;
+}
+.bg-indigo-600:hover { box-shadow: 0 10px 26px rgb(217 70 239 / 0.45); }
+
+/* ===== Kartalar ===== */
+.bg-white { border: 1px solid rgb(139 92 246 / 0.14); }
+.bg-white.shadow-sm, .bg-white.shadow-md { box-shadow: 0 8px 24px rgb(99 102 241 / 0.10); }
+
 /* ===== Qorong'i rejim ===== */
-.dark { color-scheme: dark; background: #0f172a; color: #e2e8f0; }
-.dark .bg-slate-50 { background-color: #0f172a; }
-.dark .bg-white { background-color: #1e293b; }
+.dark { color-scheme: dark; }
+.dark .bg-white { background-color: rgb(30 27 75 / 0.55); backdrop-filter: blur(10px); border-color: rgb(167 139 250 / 0.2); }
+.dark header { background-color: rgb(15 10 46 / 0.7); }
 .dark .bg-indigo-50, .dark .bg-indigo-100 { background-color: #312e81; }
 .dark .text-slate-800 { color: #e2e8f0; }
-.dark .text-slate-600, .dark .text-slate-500 { color: #94a3b8; }
-.dark .text-indigo-700, .dark .text-indigo-600 { color: #a5b4fc; }
+.dark .text-slate-600, .dark .text-slate-500 { color: #a5b4d0; }
+.dark .text-indigo-700, .dark .text-indigo-600 { color: #c4b5fd; }
 .dark .border-slate-100, .dark .border-slate-200,
-.dark .border-slate-300, .dark .border-gray-200 { border-color: #334155; }
+.dark .border-slate-300, .dark .border-gray-200 { border-color: #3b3a6b; }
 
 /* ===== Hover effektlari ===== */
-button, a, input, select, tbody tr, form.shadow-sm {
-  transition: all 0.2s ease;
-}
+button, a, input, select, tbody tr, form.shadow-sm { transition: all 0.2s ease; }
 button { cursor: pointer; }
-button:hover { filter: brightness(1.1); transform: translateY(-2px); }
+button:hover { filter: brightness(1.08); transform: translateY(-2px); }
 button:active { transform: translateY(0); }
 header a:hover { transform: translateY(-2px); }
-input:hover, select:hover { border-color: #6366f1; }
-tbody tr:hover { background-color: rgb(99 102 241 / 0.1); }
-form.shadow-sm:hover { box-shadow: 0 10px 25px rgb(0 0 0 / 0.12); }
-.dark header a:hover, .dark header button:hover { background-color: #334155; }
+input:hover, select:hover { border-color: #8b5cf6; }
+input:focus, select:focus { border-color: #8b5cf6; box-shadow: 0 0 0 4px rgb(139 92 246 / 0.18); }
+tbody tr:hover { background-color: rgb(139 92 246 / 0.10); }
+form.shadow-sm:hover { box-shadow: 0 14px 32px rgb(139 92 246 / 0.20); }
+.dark header a:hover, .dark header button:hover { background-color: rgb(99 102 241 / 0.25); }

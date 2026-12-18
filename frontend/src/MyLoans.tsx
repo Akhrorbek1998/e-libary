@@ -47,14 +47,17 @@ export default function MyLoans() {
       .catch(() => setError("Ma'lumot yuklanmadi"));
   }, []);
 
+  const active = loans.filter((l) => !l.returnedAt);
+  const history = loans.filter((l) => l.returnedAt);
+
   return (
     <Layout>
       <h1 className="mb-4 text-2xl font-bold">Mening kitoblarim</h1>
       {error && <p className="text-red-600">{error}</p>}
-      {!error && loans.length === 0 && <p className="text-slate-500">Hozircha kitob olmagansiz</p>}
+      {!error && active.length === 0 && <p className="text-slate-500">Hozir qo'lingizda kitob yo'q</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {loans.map((l) => {
+        {active.map((l) => {
           const [text, color] = status(l);
           return (
             <div key={l.id} className="flex gap-4 rounded-xl bg-white p-5 shadow-sm">
@@ -80,6 +83,18 @@ export default function MyLoans() {
           <button className="text-indigo-600" onClick={() => cancel(r.id)}>Bekor qilish</button>
         </div>
       ))}
+
+      {history.length > 0 && (
+        <>
+          <h2 className="mt-8 mb-3 text-xl font-bold">Tarix</h2>
+          {history.map((l) => (
+            <div key={l.id} className="mb-2 flex justify-between rounded-xl bg-white p-4 text-sm shadow-sm">
+              <span>{l.copy.book.title}</span>
+              <span className="text-slate-500">Qaytarilgan: {date(l.returnedAt!)}</span>
+            </div>
+          ))}
+        </>
+      )}
     </Layout>
   );
 }

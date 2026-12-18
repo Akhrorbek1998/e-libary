@@ -129,6 +129,15 @@ library.get("/loans", staff, async (_req, res) => {
   }));
 });
 
+// Admin: foydalanuvchini bloklamasdan tizimdan chiqarish
+library.post("/admin/users/:id/logout", allow("ADMIN"), async (req, res) => {
+  await prisma.user.update({
+    where: { id: id.parse(req.params.id) },
+    data: { tokenVersion: { increment: 1 } },
+  });
+  res.json({ message: "Foydalanuvchi tizimdan chiqarildi" });
+});
+
 // Admin: barcha foydalanuvchilar va bloklash
 library.get("/admin/users", allow("ADMIN"), async (_req, res) => {
   res.json(await prisma.user.findMany({

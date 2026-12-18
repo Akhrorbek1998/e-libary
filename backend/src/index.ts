@@ -21,7 +21,7 @@ app.post("/api/login", async (req, res) => {
   const ok = user?.isActive && (await bcrypt.compare(data.data.password, user.passwordHash));
   if (!user || !ok) return res.status(401).json({ message: "Email yoki parol xato" });
 
-  const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: "8h" });
+  const token = jwt.sign({ id: user.id, role: user.role, v: user.tokenVersion }, process.env.JWT_SECRET!, { expiresIn: "8h" });
   res.json({ token, user: { id: user.id, fullName: user.fullName, role: user.role } });
 });
 

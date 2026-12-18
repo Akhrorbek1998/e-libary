@@ -76,6 +76,12 @@ export default function Admin() {
                     >
                       {u.isActive ? "Bloklash" : "Ochish"}
                     </button>
+                    <button
+                      className="ml-4 cursor-pointer text-indigo-600"
+                      onClick={() => run(() => api.post(`/admin/users/${u.id}/logout`))}
+                    >
+                      Chiqarish
+                    </button>
                   </td>
                 </tr>
               ))}

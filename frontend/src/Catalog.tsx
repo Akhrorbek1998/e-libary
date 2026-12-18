@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { BookOpen, GraduationCap, Library } from "lucide-react";
+import { BookOpen, GraduationCap, Library, PackageCheck, Search, Tags } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
 
@@ -18,7 +18,9 @@ const covers = [
   "from-indigo-500 to-sky-400",
   "from-emerald-500 to-teal-400",
   "from-rose-500 to-orange-400",
-  "from-violet-500 to-fuchsia-400",
+  "from-violet-500 to-fuchsia-500",
+  "from-amber-500 to-red-400",
+  "from-cyan-500 to-blue-500",
 ];
 
 export default function Catalog() {
@@ -68,7 +70,20 @@ export default function Catalog() {
       (type === "all" || (type === "pdf" ? Boolean(b.fileUrl) : b.copies.length > 0))
   );
   const chip = (active: boolean) =>
-    `cursor-pointer rounded-full px-4 py-1.5 text-sm ${active ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white"}`;
+    `cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium ${
+      active ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white"
+    }`;
+
+  const stats = [
+    { label: "Kitoblar", value: books.length, Icon: Library, color: "from-indigo-500 to-violet-500" },
+    { label: "Kategoriyalar", value: categories.length, Icon: Tags, color: "from-fuchsia-500 to-rose-500" },
+    {
+      label: "Mavjud nusxalar",
+      value: books.flatMap((b) => b.copies).filter((c) => c.status === "AVAILABLE").length,
+      Icon: PackageCheck,
+      color: "from-emerald-500 to-teal-500",
+    },
+  ];
 
   return (
     <Layout>
@@ -76,12 +91,12 @@ export default function Catalog() {
         initial={{ opacity: 0, y: -30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-violet-700 to-sky-500 p-10 text-white shadow-xl"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-fuchsia-600 to-orange-400 p-10 text-white shadow-2xl shadow-fuchsia-500/30"
       >
         {[BookOpen, GraduationCap, Library].map((Icon, i) => (
           <motion.span
             key={i}
-            className="absolute hidden text-white/60 md:block"
+            className="absolute hidden text-white/50 md:block"
             style={{ right: 60 + i * 110, top: 40 + (i % 2) * 70 }}
             animate={{ y: [0, -18, 0], rotate: [-8, 8, -8] }}
             transition={{ duration: 4 + i, repeat: Infinity }}
@@ -89,31 +104,35 @@ export default function Catalog() {
             <Icon size={56} />
           </motion.span>
         ))}
-        <h1 className="text-3xl font-bold">Qaysi kitobni qidiryapsiz?</h1>
-        <p className="mt-1 text-indigo-100">Universitet kutubxonasi katalogi</p>
-        <input
-          className="mt-5 w-full max-w-xl rounded-xl bg-white p-3 text-slate-800 outline-none"
-          placeholder="Kitob nomi yoki muallif..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+        <h1 className="text-3xl font-extrabold">Qaysi kitobni qidiryapsiz?</h1>
+        <p className="mt-1 text-white/80">Universitet kutubxonasi katalogi</p>
+        <div className="relative mt-5 max-w-xl">
+          <Search className="absolute top-3.5 left-3 text-slate-400" size={20} />
+          <input
+            className="w-full rounded-xl bg-white p-3 pl-10 text-slate-800 outline-none"
+            placeholder="Kitob nomi yoki muallif..."
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
       </motion.section>
 
       <div className="mt-5 grid grid-cols-3 gap-4">
-        {[
-          ["Kitoblar", books.length],
-          ["Kategoriyalar", categories.length],
-          ["Mavjud nusxalar", books.flatMap((b) => b.copies).filter((c) => c.status === "AVAILABLE").length],
-        ].map(([label, value], i) => (
+        {stats.map(({ label, value, Icon, color }, i) => (
           <motion.div
             key={label}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2 + i * 0.15 }}
-            className="rounded-2xl bg-white p-4 text-center shadow-sm"
+            className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-md"
           >
-            <p className="text-3xl font-bold text-indigo-600">{value}</p>
-            <p className="text-sm text-slate-500">{label}</p>
+            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
+              <Icon size={24} />
+            </span>
+            <div>
+              <p className="text-3xl font-extrabold">{value}</p>
+              <p className="text-sm text-slate-500">{label}</p>
+            </div>
           </motion.div>
         ))}
       </div>
@@ -129,7 +148,7 @@ export default function Catalog() {
       </div>
 
       <div className="my-5 flex flex-wrap gap-2">
-        <button className={chip(!category)} onClick={() => setCategory("")}>Barchasi</button>
+        <button className={chip(!category)} onClick={() => setCategory("")}>Barcha kategoriyalar</button>
         {categories.map((c) => (
           <button key={c} className={chip(category === c)} onClick={() => setCategory(c)}>{c}</button>
         ))}
@@ -149,18 +168,24 @@ export default function Catalog() {
               whileHover={{ y: -8, scale: 1.02 }}
               className="overflow-hidden rounded-2xl bg-white shadow-md hover:shadow-2xl"
             >
-              <div className={`flex h-44 items-center justify-center bg-gradient-to-br p-4 text-center text-xl font-bold text-white ${covers[b.id % covers.length]}`}>
-                {b.title}
+              <div className={`relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br p-4 text-center text-xl font-bold text-white ${covers[b.id % covers.length]}`}>
+                <span className="absolute top-3 left-3 rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-medium backdrop-blur">
+                  {b.category.name}
+                </span>
+                <BookOpen className="absolute -right-4 -bottom-4 opacity-20" size={110} />
+                <span className="relative">{b.title}</span>
               </div>
-              <div className="space-y-1 p-4">
-                <h2 className="truncate font-semibold">{b.title}</h2>
-                <p className="text-sm text-slate-500">{b.author}</p>
-                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${free ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+              <div className="space-y-2 p-4">
+                <div>
+                  <h2 className="truncate font-semibold">{b.title}</h2>
+                  <p className="text-sm text-slate-500">{b.author}</p>
+                </div>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${free ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
                   {free ? `Mavjud: ${free}` : "Hozir yo'q"}
                 </span>
                 {b.copies.length > 0 && (
                   <button
-                    className="mt-2 w-full rounded-lg border border-slate-300 py-2 text-sm"
+                    className="w-full rounded-xl border-2 border-fuchsia-300 py-2 text-sm font-semibold text-fuchsia-600 hover:border-fuchsia-500"
                     onClick={() => reserve(b.id)}
                   >
                     Bron qilish
@@ -168,7 +193,7 @@ export default function Catalog() {
                 )}
                 {b.fileUrl && (
                   <button
-                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2 text-sm text-white"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2 text-sm text-white"
                     onClick={() => read(b.id)}
                   >
                     <BookOpen size={16} /> O'qish

@@ -17,6 +17,7 @@ export default function Staff() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [message, setMessage] = useState("");
+  const [reserved, setReserved] = useState<{ id: number; book: { title: string }; user: { fullName: string; email: string } }[]>([]);
 
   async function load() {
     const [u, c, b, l] = await Promise.all([
@@ -26,6 +27,7 @@ export default function Staff() {
     setCategories(c.data);
     setBooks(b.data);
     setLoans(l.data);
+    setReserved((await api.get("/reservations")).data);
   }
 
   useEffect(() => {
@@ -128,6 +130,21 @@ export default function Staff() {
               {l.copy.book.title} ({l.copy.inventoryNumber}), {l.user.fullName}, muddat: {new Date(l.dueAt).toLocaleDateString("ru-RU")}
             </span>
             <button className="text-indigo-600" onClick={() => send(`/loans/${l.id}/return`)}>Qaytarildi</button>
+          </div>
+        ))}
+      </div>
+
+      <div className={card}>
+        <h2 className="font-semibold">Bronlar (navbat tartibida)</h2>
+        {reserved.map((r) => (
+          <div key={r.id} className="flex justify-between border-b border-gray-200 py-2">
+            <span>{r.book.title}: {r.user.fullName} ({r.user.email})</span>
+            <button
+              className="text-indigo-600"
+              onClick={() => api.delete(`/reservations/${r.id}`).then(load).catch(() => setMessage("Xato"))}
+            >
+              Bekor qilish
+            </button>
           </div>
         ))}
       </div>

@@ -22,6 +22,23 @@ function status(loan: Loan) {
 export default function MyLoans() {
   const [loans, setLoans] = useState<Loan[]>([]);
   const [error, setError] = useState("");
+  const [reserved, setReserved] = useState<{ id: number; book: { title: string } }[]>([]);
+
+  useEffect(() => {
+    api
+      .get("/my-reservations")
+      .then((res) => setReserved(res.data))
+      .catch(() => setError("Ma'lumot yuklanmadi"));
+  }, []);
+
+  async function cancel(id: number) {
+    try {
+      await api.delete(`/reservations/${id}`);
+      setReserved((list) => list.filter((r) => r.id !== id));
+    } catch {
+      setError("Bekor qilib bo'lmadi");
+    }
+  }
 
   useEffect(() => {
     api
@@ -54,6 +71,15 @@ export default function MyLoans() {
           );
         })}
       </div>
+
+      <h2 className="mt-8 mb-3 text-xl font-bold">Bronlarim</h2>
+      {reserved.length === 0 && <p className="text-slate-500">Bron yo'q</p>}
+      {reserved.map((r) => (
+        <div key={r.id} className="mb-2 flex justify-between rounded-xl bg-white p-4 shadow-sm">
+          <span>{r.book.title}</span>
+          <button className="text-indigo-600" onClick={() => cancel(r.id)}>Bekor qilish</button>
+        </div>
+      ))}
     </Layout>
   );
 }

@@ -64,6 +64,19 @@ library.post("/loans", staff, async (req, res) => {
     return res.status(409).json({ message: "Limit: 3 ta kitob" });
   }
 
+  // Bron navbati: oldinroq bron qilganlar ustun
+  const copy = await prisma.bookCopy.findUnique({ where: { id: copyId } });
+  if (!copy) return res.status(404).json({ message: "Nusxa topilmadi" });
+  const queue = await prisma.reservation.findMany({
+    where: { bookId: copy.bookId },
+    orderBy: { createdAt: "asc" },
+  });
+  const free = await prisma.bookCopy.count({ where: { bookId: copy.bookId, status: "AVAILABLE" } });
+  const place = queue.findIndex((r) => r.userId === userId);
+  if (queue.length > 0 && (place === -1 ? queue.length : place) >= free) {
+    return res.status(409).json({ message: "Bu kitob boshqa foydalanuvchi uchun bron qilingan" });
+  }
+
   const loan = await prisma.$transaction(async (tx) => {
     // Faqat bo'sh nusxa beriladi
     const taken = await tx.bookCopy.updateMany({
@@ -72,6 +85,7 @@ library.post("/loans", staff, async (req, res) => {
     });
     if (taken.count === 0) return null;
     const dueAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    await tx.reservation.deleteMany({ where: { userId, bookId: copy.bookId } });
     return tx.loan.create({ data: { userId, copyId, dueAt } });
   });
 
@@ -157,6 +171,46 @@ library.get("/books/:id/file", allow(), async (req, res) => {
   const book = await prisma.book.findUnique({ where: { id: id.parse(req.params.id) } });
   if (!book?.fileUrl) return res.status(404).json({ message: "Fayl yo'q" });
   res.sendFile(path.resolve("uploads", book.fileUrl));
+});
+
+// Bron qilish
+library.post("/books/:id/reserve", allow(), async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const userId = res.locals.user.id;
+  if ((await prisma.bookCopy.count({ where: { bookId, status: { not: "LOST" } } })) === 0) {
+    return res.status(409).json({ message: "Bu kitobning bosma nusxasi yo'q" });
+  }
+  const holding = await prisma.loan.findFirst({
+    where: { userId, returnedAt: null, copy: { bookId } },
+  });
+  if (holding) {
+    return res.status(409).json({ message: "Bu kitob hozir sizda, bron qilish shart emas" });
+  }
+  if (await prisma.reservation.findUnique({ where: { userId_bookId: { userId, bookId } } })) {
+    return res.status(409).json({ message: "Siz bu kitobni bron qilgansiz" });
+  }
+  await prisma.reservation.create({ data: { userId, bookId } });
+  res.status(201).json({ message: "Bron qilindi" });
+});
+library.get("/my-reservations", allow(), async (_req, res) => {
+  res.json(await prisma.reservation.findMany({
+    where: { userId: res.locals.user.id },
+    include: { book: true },
+  }));
+});
+library.get("/reservations", staff, async (_req, res) => {
+  res.json(await prisma.reservation.findMany({
+    include: { book: true, user: { select: { fullName: true, email: true } } },
+    orderBy: { createdAt: "asc" },
+  }));
+});
+// Bekor qilish: egasi yoki xodim
+library.delete("/reservations/:id", allow(), async (req, res) => {
+  const { id: userId, role } = res.locals.user;
+  await prisma.reservation.deleteMany({
+    where: { id: id.parse(req.params.id), ...(role === "STUDENT" && { userId }) },
+  });
+  res.json({ message: "Bekor qilindi" });
 });
 
 // Xatolarni bitta joyda ushlash

@@ -26,6 +26,7 @@ export default function Catalog() {
   const [books, setBooks] = useState<Book[]>([]);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
+  const [type, setType] = useState("all");
 
   useEffect(() => {
     api
@@ -51,8 +52,21 @@ export default function Catalog() {
     }
   }
 
+  async function reserve(id: number) {
+    try {
+      const res = await api.post(`/books/${id}/reserve`);
+      alert(res.data.message);
+    } catch (err: any) {
+      alert(err.response?.data?.message ?? "Xato");
+    }
+  }
+
   const categories = [...new Set(books.map((b) => b.category.name))];
-  const shown = books.filter((b) => !category || b.category.name === category);
+  const shown = books.filter(
+    (b) =>
+      (!category || b.category.name === category) &&
+      (type === "all" || (type === "pdf" ? Boolean(b.fileUrl) : b.copies.length > 0))
+  );
   const chip = (active: boolean) =>
     `cursor-pointer rounded-full px-4 py-1.5 text-sm ${active ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white"}`;
 
@@ -104,6 +118,16 @@ export default function Catalog() {
         ))}
       </div>
 
+      <div className="mt-5 flex flex-wrap gap-2">
+        {[
+          ["all", "Barchasi"],
+          ["pdf", "Elektron (PDF)"],
+          ["print", "Bosma"],
+        ].map(([value, label]) => (
+          <button key={value} className={chip(type === value)} onClick={() => setType(value)}>{label}</button>
+        ))}
+      </div>
+
       <div className="my-5 flex flex-wrap gap-2">
         <button className={chip(!category)} onClick={() => setCategory("")}>Barchasi</button>
         {categories.map((c) => (
@@ -134,6 +158,14 @@ export default function Catalog() {
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${free ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
                   {free ? `Mavjud: ${free}` : "Hozir yo'q"}
                 </span>
+                {b.copies.length > 0 && (
+                  <button
+                    className="mt-2 w-full rounded-lg border border-slate-300 py-2 text-sm"
+                    onClick={() => reserve(b.id)}
+                  >
+                    Bron qilish
+                  </button>
+                )}
                 {b.fileUrl && (
                   <button
                     className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2 text-sm text-white"

@@ -4,6 +4,7 @@ import Catalog from "./Catalog";
 import Staff from "./Staff";
 import Admin from "./Admin";
 import Dashboard from "./Dashboard";
+import Profile from "./Profile";
 import type { ReactNode } from "react";
 import MyLoans from "./MyLoans";
 
@@ -22,8 +23,8 @@ function AdminOnly({ children }: { children: ReactNode }) {
 }
 
 // Kirgan foydalanuvchining o'z kitoblari
-function MyOnly() {
-  return localStorage.getItem("token") ? <MyLoans /> : <Navigate to="/login" />;
+function MyOnly({ children }: { children: ReactNode }) {
+  return localStorage.getItem("token") ? children : <Navigate to="/login" />;
 }
 
 export default function App() {
@@ -35,7 +36,8 @@ export default function App() {
         <Route path="/staff" element={<Private staff />} />
         <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
         <Route path="/dashboard" element={<AdminOnly><Dashboard /></AdminOnly>} />
-        <Route path="/my" element={<MyOnly />} />
+        <Route path="/my" element={<MyOnly><MyLoans /></MyOnly>} />
+        <Route path="/profile" element={<MyOnly><Profile /></MyOnly>} />
       </Routes>
     </BrowserRouter>
   );

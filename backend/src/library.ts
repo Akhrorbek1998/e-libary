@@ -2,6 +2,8 @@ import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import multer from "multer";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { prisma } from "./db.js";
@@ -269,6 +271,41 @@ library.delete("/reservations/:id", allow(), async (req, res) => {
     where: { id: id.parse(req.params.id), ...(role === "STUDENT" && { userId }) },
   });
   res.json({ message: "Bekor qilindi" });
+});
+
+// Profil: ismni o'zgartirish
+library.patch("/me", allow(), async (req, res) => {
+  const { fullName } = z.object({ fullName: z.string().min(3) }).parse(req.body);
+  const user = await prisma.user.update({
+    where: { id: res.locals.user.id },
+    data: { fullName },
+    select: { id: true, fullName: true, role: true },
+  });
+  res.json(user);
+});
+
+// Profil: parolni o'zgartirish
+library.post("/me/password", allow(), async (req, res) => {
+  const { current, newPassword } = z.object({
+    current: z.string(),
+    newPassword: z.string().min(8),
+  }).parse(req.body);
+
+  const user = await prisma.user.findUnique({ where: { id: res.locals.user.id } });
+  if (!user || !(await bcrypt.compare(current, user.passwordHash))) {
+    return res.status(400).json({ message: "Joriy parol noto'g'ri" });
+  }
+  if (current === newPassword) {
+    return res.status(400).json({ message: "Yangi parol eskisidan farq qilishi kerak" });
+  }
+
+  // Versiya oshadi: boshqa qurilmalardagi eski tokenlar bekor bo'ladi
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await bcrypt.hash(newPassword, 10), tokenVersion: { increment: 1 } },
+  });
+  const token = jwt.sign({ id: user.id, role: user.role, v: updated.tokenVersion }, process.env.JWT_SECRET!, { expiresIn: "8h" });
+  res.json({ token });
 });
 
 // Xatolarni bitta joyda ushlash

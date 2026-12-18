@@ -54,7 +54,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2 md:ml-auto md:gap-3">
-            <div className="flex items-center gap-2">
+            <NavLink to="/profile" className="flex items-center gap-2 rounded-xl p-1" title="Profil">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-rose-500 font-bold text-white">
                 {(user.fullName ?? "?")[0]}
               </span>
@@ -62,7 +62,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <p className="text-sm font-semibold">{user.fullName}</p>
                 <p className="text-xs text-slate-500">{roleNames[user.role] ?? ""}</p>
               </div>
-            </div>
+            </NavLink>
             <button
               className="rounded-xl border border-slate-300 p-2"
               aria-label="Mavzuni almashtirish"

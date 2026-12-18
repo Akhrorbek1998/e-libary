@@ -27,7 +27,7 @@ export default function Login() {
     "mt-1 w-full rounded-lg border border-slate-300 px-4 py-2.5 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-900 via-indigo-700 to-sky-500 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-700 via-fuchsia-600 to-orange-400 p-4">
       <form
         className="w-full max-w-md space-y-5 rounded-2xl bg-white p-8 text-slate-800 shadow-2xl"
         onSubmit={(e) => {
@@ -36,7 +36,7 @@ export default function Login() {
         }}
       >
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/30">
             <Library size={32} />
           </div>
           <h1 className="text-2xl font-bold">Elektron kutubxona</h1>

@@ -49,7 +49,7 @@ export default function MyLoans() {
 
   return (
     <Layout>
-      <h1 className="text-3xl font-extrabold">Mening kitoblarim</h1>
+      <h1 className="text-2xl font-extrabold md:text-3xl">Mening kitoblarim</h1>
       <p className="text-slate-500">Qo'lingizdagi kitoblar, bronlar va tarix</p>
       {error && <p className="mt-3 rounded-xl bg-red-100 p-3 text-red-700">{error}</p>}
 

@@ -48,7 +48,7 @@ export default function Admin() {
     <Layout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-extrabold">Admin panel</h1>
+          <h1 className="text-2xl font-extrabold md:text-3xl">Admin panel</h1>
           <p className="text-slate-500">Foydalanuvchilar va ruxsatlarni boshqarish</p>
         </div>
 
@@ -58,7 +58,7 @@ export default function Admin() {
           </p>
         )}
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           {stats.map(({ label, value, Icon, color }) => (
             <div key={label} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md">
               <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
@@ -101,7 +101,7 @@ export default function Admin() {
         </form>
 
         <div className="overflow-x-auto rounded-2xl bg-white p-5 shadow-md">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="text-slate-500">
               <tr><th className="py-2">Foydalanuvchi</th><th>Rol</th><th>Holat</th><th className="text-right">Amallar</th></tr>
             </thead>

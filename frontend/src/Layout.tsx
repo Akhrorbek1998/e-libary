@@ -24,7 +24,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   }, [dark]);
 
   const link = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold ${
+    `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold ${
       isActive
         ? "bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/30"
         : "text-slate-600"
@@ -34,7 +34,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-screen text-slate-800">
       <header className="sticky top-0 z-20 border-b border-white/50 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 p-3">
-          <span className="mr-4 flex items-center gap-2.5">
+          <span className="mr-auto flex items-center gap-2.5 md:mr-4">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/30">
               <Library size={22} />
             </span>
@@ -43,12 +43,14 @@ export default function Layout({ children }: { children: ReactNode }) {
             </span>
           </span>
 
+          <nav className="order-last flex w-full gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:pb-0">
           <NavLink className={link} to="/" end><BookOpen size={18} />Katalog</NavLink>
           <NavLink className={link} to="/my"><BookMarked size={18} />Kitoblarim</NavLink>
           {user.role !== "STUDENT" && <NavLink className={link} to="/staff"><ClipboardList size={18} />Panel</NavLink>}
           {user.role === "ADMIN" && <NavLink className={link} to="/admin"><ShieldCheck size={18} />Admin</NavLink>}
+          </nav>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="flex items-center gap-2 md:ml-auto md:gap-3">
             <div className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-rose-500 font-bold text-white">
                 {(user.fullName ?? "?")[0]}
@@ -73,7 +75,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 navigate("/login");
               }}
             >
-              <LogOut size={16} />Chiqish
+              <LogOut size={16} /><span className="hidden sm:inline">Chiqish</span>
             </button>
           </div>
         </div>

@@ -102,7 +102,7 @@ export default function Staff() {
     <Layout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-extrabold">Kutubxonachi paneli</h1>
+          <h1 className="text-2xl font-extrabold md:text-3xl">Kutubxonachi paneli</h1>
           <p className="text-slate-500">Kitob fondi, berish va qaytarish</p>
         </div>
 
@@ -187,7 +187,7 @@ export default function Staff() {
             {loans.map((l) => {
               const late = new Date(l.dueAt) < new Date();
               return (
-                <div key={l.id} className="flex items-center justify-between gap-3 border-t border-slate-200 py-3">
+                <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 py-3">
                   <div>
                     <p className="font-semibold">{l.copy.book.title}</p>
                     <p className="text-sm text-slate-500">{l.user.fullName} · {l.copy.inventoryNumber}</p>

@@ -91,7 +91,7 @@ export default function Catalog() {
         initial={{ opacity: 0, y: -30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-fuchsia-600 to-orange-400 p-10 text-white shadow-2xl shadow-fuchsia-500/30"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-fuchsia-600 to-orange-400 p-6 md:p-10 text-white shadow-2xl shadow-fuchsia-500/30"
       >
         {[BookOpen, GraduationCap, Library].map((Icon, i) => (
           <motion.span
@@ -104,7 +104,7 @@ export default function Catalog() {
             <Icon size={56} />
           </motion.span>
         ))}
-        <h1 className="text-3xl font-extrabold">Qaysi kitobni qidiryapsiz?</h1>
+        <h1 className="text-2xl font-extrabold md:text-3xl">Qaysi kitobni qidiryapsiz?</h1>
         <p className="mt-1 text-white/80">Universitet kutubxonasi katalogi</p>
         <div className="relative mt-5 max-w-xl">
           <Search className="absolute top-3.5 left-3 text-slate-400" size={20} />
@@ -117,7 +117,7 @@ export default function Catalog() {
         </div>
       </motion.section>
 
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
         {stats.map(({ label, value, Icon, color }, i) => (
           <motion.div
             key={label}
@@ -156,7 +156,7 @@ export default function Catalog() {
 
       {shown.length === 0 && <p className="py-10 text-center text-slate-500">Kitob topilmadi</p>}
 
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
         {shown.map((b) => {
           const free = b.copies.filter((c) => c.status === "AVAILABLE").length;
           return (
@@ -168,7 +168,7 @@ export default function Catalog() {
               whileHover={{ y: -8, scale: 1.02 }}
               className="overflow-hidden rounded-2xl bg-white shadow-md hover:shadow-2xl"
             >
-              <div className={`relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br p-4 text-center text-xl font-bold text-white ${covers[b.id % covers.length]}`}>
+              <div className={`relative flex h-36 items-center md:h-44 justify-center overflow-hidden bg-gradient-to-br p-3 text-center text-base font-bold text-white md:p-4 md:text-xl ${covers[b.id % covers.length]}`}>
                 <span className="absolute top-3 left-3 rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-medium backdrop-blur">
                   {b.category.name}
                 </span>

@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
+import { LogOut, ShieldCheck, UserPlus, UserX, Users } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
 
 type User = { id: number; fullName: string; email: string; role: string; isActive: boolean };
 
-const input = "rounded-lg border border-slate-300 bg-white p-2.5 outline-none focus:border-indigo-500";
+const input = "w-full rounded-xl border border-slate-300 bg-white p-2.5 outline-none";
+
+const roles: Record<string, { name: string; color: string }> = {
+  ADMIN: { name: "Admin", color: "bg-rose-100 text-rose-700" },
+  LIBRARIAN: { name: "Kutubxonachi", color: "bg-amber-100 text-amber-700" },
+  STUDENT: { name: "Talaba", color: "bg-sky-100 text-sky-700" },
+};
 
 export default function Admin() {
   const [users, setUsers] = useState<User[]>([]);
@@ -31,14 +38,42 @@ export default function Admin() {
     }
   }
 
+  const stats = [
+    { label: "Jami foydalanuvchilar", value: users.length, Icon: Users, color: "from-indigo-500 to-violet-500" },
+    { label: "Faol", value: users.filter((u) => u.isActive).length, Icon: ShieldCheck, color: "from-emerald-500 to-teal-500" },
+    { label: "Bloklangan", value: users.filter((u) => !u.isActive).length, Icon: UserX, color: "from-rose-500 to-orange-400" },
+  ];
+
   return (
     <Layout>
-      <div className="space-y-5">
-        <h1 className="text-2xl font-bold">Admin panel</h1>
-        {message && <p className="rounded-lg bg-indigo-50 p-3">{message}</p>}
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold">Admin panel</h1>
+          <p className="text-slate-500">Foydalanuvchilar va ruxsatlarni boshqarish</p>
+        </div>
+
+        {message && (
+          <p className={`rounded-xl p-3 font-medium ${message === "Bajarildi" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+            {message}
+          </p>
+        )}
+
+        <div className="grid grid-cols-3 gap-4">
+          {stats.map(({ label, value, Icon, color }) => (
+            <div key={label} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md">
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
+                <Icon size={22} />
+              </span>
+              <div>
+                <p className="text-2xl font-extrabold">{value}</p>
+                <p className="text-xs text-slate-500">{label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
 
         <form
-          className="grid gap-3 rounded-xl bg-white p-5 shadow-sm md:grid-cols-5"
+          className="space-y-3 rounded-2xl bg-white p-5 shadow-md"
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget;
@@ -46,41 +81,66 @@ export default function Admin() {
             if (ok) form.reset();
           }}
         >
-          <input className={input} name="fullName" placeholder="Ism familiya" minLength={3} required />
-          <input className={input} name="email" type="email" placeholder="Email" required />
-          <input className={input} name="password" placeholder="Parol (8+ belgi)" minLength={8} required />
-          <select className={input} name="role">
-            <option value="STUDENT">Talaba</option>
-            <option value="LIBRARIAN">Kutubxonachi</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-          <button className="cursor-pointer rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Qo'shish</button>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-500 text-white shadow-lg">
+              <UserPlus size={20} />
+            </span>
+            <h2 className="text-lg font-bold">Yangi foydalanuvchi</h2>
+          </div>
+          <div className="grid gap-3 md:grid-cols-5">
+            <input className={input} name="fullName" placeholder="Ism familiya" minLength={3} required />
+            <input className={input} name="email" type="email" placeholder="Email" required />
+            <input className={input} name="password" placeholder="Parol (8+ belgi)" minLength={8} required />
+            <select className={input} name="role">
+              <option value="STUDENT">Talaba</option>
+              <option value="LIBRARIAN">Kutubxonachi</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+            <button className="rounded-xl bg-indigo-600 py-2.5 text-white">Qo'shish</button>
+          </div>
         </form>
 
-        <div className="overflow-x-auto rounded-xl bg-white p-5 shadow-sm">
+        <div className="overflow-x-auto rounded-2xl bg-white p-5 shadow-md">
           <table className="w-full text-left text-sm">
             <thead className="text-slate-500">
-              <tr><th className="py-2">Ism</th><th>Email</th><th>Rol</th><th>Holat</th><th></th></tr>
+              <tr><th className="py-2">Foydalanuvchi</th><th>Rol</th><th>Holat</th><th className="text-right">Amallar</th></tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id} className="border-t border-slate-100">
-                  <td className="py-3">{u.fullName}</td>
-                  <td>{u.email}</td>
-                  <td>{u.role}</td>
-                  <td className={u.isActive ? "text-emerald-600" : "text-red-600"}>{u.isActive ? "Faol" : "Bloklangan"}</td>
+                  <td className="py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 font-bold text-white">
+                        {u.fullName[0]}
+                      </span>
+                      <div>
+                        <p className="font-semibold">{u.fullName}</p>
+                        <p className="text-slate-500">{u.email}</p>
+                      </div>
+                    </div>
+                  </td>
                   <td>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${roles[u.role]?.color}`}>
+                      {roles[u.role]?.name ?? u.role}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${u.isActive ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+                      {u.isActive ? "Faol" : "Bloklangan"}
+                    </span>
+                  </td>
+                  <td className="text-right">
                     <button
-                      className="cursor-pointer text-indigo-600"
+                      className={`font-semibold ${u.isActive ? "text-rose-500" : "text-emerald-600"}`}
                       onClick={() => run(() => api.patch(`/admin/users/${u.id}`, { isActive: !u.isActive }))}
                     >
                       {u.isActive ? "Bloklash" : "Ochish"}
                     </button>
                     <button
-                      className="ml-4 cursor-pointer text-indigo-600"
+                      className="ml-4 inline-flex items-center gap-1 font-semibold text-indigo-600"
                       onClick={() => run(() => api.post(`/admin/users/${u.id}/logout`))}
                     >
-                      Chiqarish
+                      <LogOut size={14} />Chiqarish
                     </button>
                   </td>
                 </tr>

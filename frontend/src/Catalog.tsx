@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { BookOpen, GraduationCap, Library, PackageCheck, Search, Tags } from "lucide-react";
@@ -12,6 +12,8 @@ type Book = {
   fileUrl: string | null;
   category: { name: string };
   copies: { status: string }[];
+  _count: { reservations: number };
+  reservations: { id: number }[];
 };
 
 const covers = [
@@ -30,7 +32,8 @@ export default function Catalog() {
   const [category, setCategory] = useState("");
   const [type, setType] = useState("all");
 
-  useEffect(() => {
+  // Kitoblar ro'yxatini serverdan oladi
+  const loadBooks = useCallback(() => {
     api
       .get<Book[]>("/books", { params: { q } })
       .then((res) => setBooks(res.data))
@@ -41,6 +44,8 @@ export default function Catalog() {
         }
       });
   }, [q, navigate]);
+
+  useEffect(loadBooks, [loadBooks]);
 
   // PDF token bilan yuklab olinib, yangi oynada ochiladi
   async function read(id: number) {
@@ -56,8 +61,8 @@ export default function Catalog() {
 
   async function reserve(id: number) {
     try {
-      const res = await api.post(`/books/${id}/reserve`);
-      alert(res.data.message);
+      await api.post(`/books/${id}/reserve`);
+      loadBooks();
     } catch (err: any) {
       alert(err.response?.data?.message ?? "Xato");
     }
@@ -159,6 +164,9 @@ export default function Catalog() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
         {shown.map((b) => {
           const free = b.copies.filter((c) => c.status === "AVAILABLE").length;
+          const reservedCount = b._count.reservations;
+          const available = Math.max(0, free - reservedCount); // bronlardan keyin qolgani
+          const mine = b.reservations.length > 0;
           return (
             <motion.article
               key={b.id}
@@ -180,15 +188,23 @@ export default function Catalog() {
                   <h2 className="truncate font-semibold">{b.title}</h2>
                   <p className="text-sm text-slate-500">{b.author}</p>
                 </div>
-                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${free ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
-                  {free ? `Mavjud: ${free}` : "Hozir yo'q"}
-                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${available ? "bg-emerald-100 text-emerald-700" : free ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}>
+                    {available ? `Mavjud: ${available}` : free ? "Hammasi bron qilingan" : "Hozir yo'q"}
+                  </span>
+                  {reservedCount > 0 && (
+                    <span className="rounded-full bg-fuchsia-100 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-700">
+                      Bron: {reservedCount}
+                    </span>
+                  )}
+                </div>
                 {b.copies.length > 0 && (
                   <button
-                    className="w-full rounded-xl border-2 border-fuchsia-300 py-2 text-sm font-semibold text-fuchsia-600 hover:border-fuchsia-500"
+                    className="w-full rounded-xl border-2 border-fuchsia-300 py-2 text-sm font-semibold text-fuchsia-600 hover:border-fuchsia-500 disabled:cursor-default disabled:opacity-60"
+                    disabled={mine}
                     onClick={() => reserve(b.id)}
                   >
-                    Bron qilish
+                    {mine ? "Bron qilingan" : "Bron qilish"}
                   </button>
                 )}
                 {b.fileUrl && (

@@ -30,7 +30,13 @@ library.get("/books", allow(), async (req, res) => {
         { author: { contains: q, mode: "insensitive" } },
       ],
     },
-    include: { category: true, copies: true },
+    include: {
+      category: true,
+      copies: true,
+      _count: { select: { reservations: true } },
+      // Joriy foydalanuvchi bu kitobni bron qilganmi
+      reservations: { where: { userId: res.locals.user.id }, select: { id: true } },
+    },
   });
   res.json(books);
 });

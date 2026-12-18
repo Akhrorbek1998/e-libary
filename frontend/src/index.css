@@ -44,3 +44,16 @@ input:focus, select:focus { border-color: #8b5cf6; box-shadow: 0 0 0 4px rgb(139
 tbody tr:hover { background-color: rgb(139 92 246 / 0.10); }
 form.shadow-sm:hover { box-shadow: 0 14px 32px rgb(139 92 246 / 0.20); }
 .dark header a:hover, .dark header button:hover { background-color: rgb(99 102 241 / 0.25); }
+
+/* ===== Ingichka gradient aylantirish chizig'i (menyu va jadvallar) ===== */
+/* Firefox uchun; Chrome va Safari quyidagi gradient chiziqni ishlatadi */
+@supports not selector(::-webkit-scrollbar) {
+  .nav-scroll, .overflow-x-auto { scrollbar-width: thin; scrollbar-color: #a78bfa transparent; }
+}
+.nav-scroll::-webkit-scrollbar, .overflow-x-auto::-webkit-scrollbar { height: 5px; }
+.nav-scroll::-webkit-scrollbar-track, .overflow-x-auto::-webkit-scrollbar-track { background: transparent; }
+.nav-scroll::-webkit-scrollbar-thumb, .overflow-x-auto::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #6366f1, #d946ef);
+  border-radius: 999px;
+}
+.nav-scroll::-webkit-scrollbar-button, .overflow-x-auto::-webkit-scrollbar-button { display: none; }

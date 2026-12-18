@@ -38,12 +38,12 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/30">
               <Library size={22} />
             </span>
-            <span className="bg-gradient-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-xl font-extrabold text-transparent">
+            <span className="hidden bg-gradient-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-xl font-extrabold text-transparent min-[375px]:inline">
               UniKutubxona
             </span>
           </span>
 
-          <nav className="order-last flex w-full gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:pb-0">
+          <nav className="nav-scroll order-last flex w-full gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:pb-0">
           <NavLink className={link} to="/" end><BookOpen size={18} />Katalog</NavLink>
           <NavLink className={link} to="/my"><BookMarked size={18} />Kitoblarim</NavLink>
           {user.role !== "STUDENT" && <NavLink className={link} to="/staff"><ClipboardList size={18} />Panel</NavLink>}

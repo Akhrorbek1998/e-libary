@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText, Pencil, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Pencil, Search, Trash2, X } from "lucide-react";
 import { api } from "./api";
 
 export type ManagedCategory = { id: number; name: string };
@@ -27,6 +27,7 @@ export default function BookManager({ books, categories, onChange, notify }: {
   notify: (text: string) => void;
 }) {
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
   const [editingId, setEditingId] = useState<number | null>(null);
   const editing = books.find((b) => b.id === editingId);
 
@@ -45,6 +46,12 @@ export default function BookManager({ books, categories, onChange, notify }: {
 
   const shown = books.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(q.toLowerCase()));
 
+  // Jadval 8 tadan sahifalanadi
+  const pageSize = 8;
+  const pages = Math.max(1, Math.ceil(shown.length / pageSize));
+  const current = Math.min(page, pages - 1);
+  const visible = shown.slice(current * pageSize, (current + 1) * pageSize);
+
   return (
     <>
       <div className="space-y-4 rounded-2xl bg-white p-5 shadow-md">
@@ -55,7 +62,7 @@ export default function BookManager({ books, categories, onChange, notify }: {
           </h2>
           <div className="relative w-full sm:w-64">
             <Search className="absolute top-3 left-3 text-slate-400" size={18} />
-            <input className={`${input} pl-10`} placeholder="Qidirish..." value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className={`${input} pl-10`} placeholder="Qidirish..." value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
           </div>
         </div>
 
@@ -65,7 +72,7 @@ export default function BookManager({ books, categories, onChange, notify }: {
               <tr><th className="py-2">Kitob</th><th>Kategoriya</th><th>Nusxalar</th><th>PDF</th><th className="text-right">Amallar</th></tr>
             </thead>
             <tbody>
-              {shown.map((b) => (
+              {visible.map((b) => (
                 <tr key={b.id} className="border-t border-slate-100">
                   <td className="py-3">
                     <p className="font-semibold">{b.title}</p>
@@ -93,6 +100,26 @@ export default function BookManager({ books, categories, onChange, notify }: {
             </tbody>
           </table>
         </div>
+
+        {pages > 1 && (
+          <div className="flex items-center justify-between pt-1">
+            <button
+              className="tab-btn flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40"
+              disabled={current === 0}
+              onClick={() => setPage(current - 1)}
+            >
+              <ChevronLeft size={16} />Oldingi
+            </button>
+            <span className="text-sm text-slate-500">{current + 1} / {pages}</span>
+            <button
+              className="tab-btn flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40"
+              disabled={current === pages - 1}
+              onClick={() => setPage(current + 1)}
+            >
+              Keyingi<ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="space-y-3 rounded-2xl bg-white p-5 shadow-md">

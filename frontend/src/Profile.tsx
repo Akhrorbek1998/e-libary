@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { BookMarked, BookOpenCheck, Bookmark, Camera, Eye, EyeOff, Heart, KeyRound, LogOut, Trash2, UserRound } from "lucide-react";
 import { API_URL, api } from "./api";
 import Layout from "./Layout";
+import StatCard from "./StatCard";
 import AvatarViewer from "./AvatarViewer";
 
 type Summary = { email: string; createdAt: string; total: number; active: number; favorites: number; reservations: number };
@@ -198,15 +199,7 @@ export default function Profile() {
         {stats && (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {stats.map(({ label, value, Icon, color }) => (
-              <div key={label} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md">
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
-                  <Icon size={20} />
-                </span>
-                <div>
-                  <p className="text-2xl font-extrabold">{value}</p>
-                  <p className="text-xs text-slate-500">{label}</p>
-                </div>
-              </div>
+              <StatCard key={label} label={label} value={value} Icon={Icon} color={color} />
             ))}
           </div>
         )}

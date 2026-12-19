@@ -4,6 +4,7 @@ import { AlarmClock, BookOpenCheck, Library, Users, Zap } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "./api";
 import Layout from "./Layout";
+import StatCard from "./StatCard";
 
 type Stats = {
   totals: { books: number; users: number; loans: number; active: number; overdue: number };
@@ -60,15 +61,7 @@ export default function Dashboard() {
           <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
               {cards.map(({ label, value, Icon, color }) => (
-                <div key={label} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md">
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
-                    <Icon size={20} />
-                  </span>
-                  <div>
-                    <p className="text-2xl font-extrabold">{value}</p>
-                    <p className="text-xs text-slate-500">{label}</p>
-                  </div>
-                </div>
+                <StatCard key={label} label={label} value={value} Icon={Icon} color={color} className="last:odd:col-span-2 lg:last:odd:col-span-1" />
               ))}
             </div>
 

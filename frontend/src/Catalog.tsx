@@ -147,9 +147,9 @@ export default function Catalog() {
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
               <Icon size={24} />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-3xl font-extrabold">{value}</p>
-              <p className="text-sm text-slate-500">{label}</p>
+              <p className="text-sm leading-tight break-words text-slate-500">{label}</p>
             </div>
           </motion.div>
         ))}

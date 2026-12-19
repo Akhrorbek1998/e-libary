@@ -194,7 +194,7 @@ library.get("/admin/stats", allow("ADMIN"), async (_req, res) => {
 // Admin: barcha foydalanuvchilar va bloklash
 library.get("/admin/users", allow("ADMIN"), async (_req, res) => {
   res.json(await prisma.user.findMany({
-    select: { id: true, fullName: true, email: true, role: true, isActive: true },
+    select: { id: true, fullName: true, email: true, role: true, isActive: true, avatar: true },
     orderBy: { id: "asc" },
   }));
 });

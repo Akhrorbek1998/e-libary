@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { LogOut, ShieldCheck, UserPlus, UserX, Users } from "lucide-react";
-import { api } from "./api";
+import { API_URL, api } from "./api";
 import Layout from "./Layout";
+import AvatarViewer from "./AvatarViewer";
+import StatCard from "./StatCard";
 
-type User = { id: number; fullName: string; email: string; role: string; isActive: boolean };
+type User = { id: number; fullName: string; email: string; role: string; isActive: boolean; avatar: string | null };
 
 const input = "w-full rounded-xl border border-slate-300 bg-white p-2.5 outline-none";
 
@@ -16,6 +18,7 @@ const roles: Record<string, { name: string; color: string }> = {
 export default function Admin() {
   const [users, setUsers] = useState<User[]>([]);
   const [message, setMessage] = useState("");
+  const [viewing, setViewing] = useState<string | null>(null);
 
   async function load() {
     const { data } = await api.get<User[]>("/admin/users");
@@ -46,6 +49,7 @@ export default function Admin() {
 
   return (
     <Layout>
+      {viewing && <AvatarViewer src={`${API_URL}/avatars/${viewing}`} onClose={() => setViewing(null)} />}
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-extrabold md:text-3xl">Admin panel</h1>
@@ -58,17 +62,9 @@ export default function Admin() {
           </p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {stats.map(({ label, value, Icon, color }) => (
-            <div key={label} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
-                <Icon size={22} />
-              </span>
-              <div>
-                <p className="text-2xl font-extrabold">{value}</p>
-                <p className="text-xs text-slate-500">{label}</p>
-              </div>
-            </div>
+            <StatCard key={label} label={label} value={value} Icon={Icon} color={color} className="last:odd:col-span-2 sm:last:odd:col-span-1" />
           ))}
         </div>
 
@@ -110,9 +106,18 @@ export default function Admin() {
                 <tr key={u.id} className="border-t border-slate-100">
                   <td className="py-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 font-bold text-white">
-                        {u.fullName[0]}
-                      </span>
+                      {u.avatar ? (
+                        <img
+                          src={`${API_URL}/avatars/${u.avatar}`}
+                          alt=""
+                          className="h-10 w-10 cursor-zoom-in rounded-full object-cover"
+                          onClick={() => setViewing(u.avatar)}
+                        />
+                      ) : (
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 font-bold text-white">
+                          {u.fullName[0]}
+                        </span>
+                      )}
                       <div>
                         <p className="font-semibold">{u.fullName}</p>
                         <p className="text-slate-500">{u.email}</p>

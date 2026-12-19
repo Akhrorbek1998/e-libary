@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AlarmClock, BookOpenCheck, BookPlus, Bookmark, Check, Copy, FileUp, Library, Tags } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
+import StatCard from "./StatCard";
 
 type User = { id: number; fullName: string; email: string };
 type Category = { id: number; name: string };
@@ -114,15 +115,7 @@ export default function Staff() {
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {stats.map(({ label, value, Icon, color }) => (
-            <div key={label} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${color}`}>
-                <Icon size={22} />
-              </span>
-              <div>
-                <p className="text-2xl font-extrabold">{value}</p>
-                <p className="text-xs text-slate-500">{label}</p>
-              </div>
-            </div>
+            <StatCard key={label} label={label} value={value} Icon={Icon} color={color} />
           ))}
         </div>
 

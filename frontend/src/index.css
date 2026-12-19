@@ -38,12 +38,13 @@ button, a, input, select, tbody tr, form.shadow-sm { transition: all 0.2s ease; 
 button { cursor: pointer; }
 button:hover { filter: brightness(1.08); transform: translateY(-2px); }
 button:active { transform: translateY(0); }
-header a:hover { transform: translateY(-2px); }
 input:hover, select:hover { border-color: #8b5cf6; }
 input:focus, select:focus { border-color: #8b5cf6; box-shadow: 0 0 0 4px rgb(139 92 246 / 0.18); }
 tbody tr:hover { background-color: rgb(139 92 246 / 0.10); }
 form.shadow-sm:hover { box-shadow: 0 14px 32px rgb(139 92 246 / 0.20); }
 .dark header a:hover, .dark header button:hover { background-color: rgb(99 102 241 / 0.25); }
+.dark header a:not([aria-current="page"]):hover { color: #e0e7ff; }
+header button:hover { transform: none; }
 
 /* ===== Ingichka gradient aylantirish chizig'i (menyu va jadvallar) ===== */
 /* Firefox uchun; Chrome va Safari quyidagi gradient chiziqni ishlatadi */

@@ -38,6 +38,7 @@ library.get("/books", allow(), async (req, res) => {
       _count: { select: { reservations: true } },
       // Joriy foydalanuvchi bu kitobni bron qilganmi
       reservations: { where: { userId: res.locals.user.id }, select: { id: true } },
+      favorites: { where: { userId: res.locals.user.id }, select: { id: true } },
     },
   });
   res.json(books);
@@ -273,6 +274,18 @@ library.delete("/reservations/:id", allow(), async (req, res) => {
   res.json({ message: "Bekor qilindi" });
 });
 
+// Sevimlilarga qo'shish yoki olib tashlash
+library.post("/books/:id/favorite", allow(), async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const key = { userId_bookId: { userId: res.locals.user.id, bookId } };
+  if (await prisma.favorite.findUnique({ where: key })) {
+    await prisma.favorite.delete({ where: key });
+    return res.json({ favorite: false });
+  }
+  await prisma.favorite.create({ data: { userId: res.locals.user.id, bookId } });
+  res.status(201).json({ favorite: true });
+});
+
 // Bitta kitobning batafsil ma'lumoti
 library.get("/books/:id", allow(), async (req, res) => {
   const bookId = id.parse(req.params.id);
@@ -292,7 +305,8 @@ library.get("/books/:id", allow(), async (req, res) => {
   const myPosition = mine
     ? (await prisma.reservation.count({ where: { bookId, createdAt: { lt: mine.createdAt } } })) + 1
     : null;
-  res.json({ ...book, myPosition });
+  const isFavorite = Boolean(await prisma.favorite.findUnique({ where: { userId_bookId: { userId, bookId } } }));
+  res.json({ ...book, myPosition, isFavorite });
 });
 
 // Profil: ismni o'zgartirish

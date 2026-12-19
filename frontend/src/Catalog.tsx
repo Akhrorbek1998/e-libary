@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { BookOpen, GraduationCap, Library, PackageCheck, Search, Tags } from "lucide-react";
+import { BookOpen, GraduationCap, Heart, Library, PackageCheck, Search, Tags } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
 
@@ -14,6 +14,7 @@ type Book = {
   copies: { status: string }[];
   _count: { reservations: number };
   reservations: { id: number }[];
+  favorites: { id: number }[];
 };
 
 const covers = [
@@ -59,6 +60,15 @@ export default function Catalog() {
     }
   }
 
+  async function toggleFavorite(id: number) {
+    try {
+      await api.post(`/books/${id}/favorite`);
+      loadBooks();
+    } catch {
+      alert("Xato");
+    }
+  }
+
   async function reserve(id: number) {
     try {
       await api.post(`/books/${id}/reserve`);
@@ -72,7 +82,10 @@ export default function Catalog() {
   const shown = books.filter(
     (b) =>
       (!category || b.category.name === category) &&
-      (type === "all" || (type === "pdf" ? Boolean(b.fileUrl) : b.copies.length > 0))
+      (type === "all" ||
+        (type === "pdf" && Boolean(b.fileUrl)) ||
+        (type === "print" && b.copies.length > 0) ||
+        (type === "fav" && b.favorites.length > 0))
   );
   const chip = (active: boolean) =>
     `cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium ${
@@ -147,6 +160,7 @@ export default function Catalog() {
           ["all", "Barchasi"],
           ["pdf", "Elektron (PDF)"],
           ["print", "Bosma"],
+          ["fav", "♥ Sevimlilar"],
         ].map(([value, label]) => (
           <button key={value} className={chip(type === value)} onClick={() => setType(value)}>{label}</button>
         ))}
@@ -174,8 +188,15 @@ export default function Catalog() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               whileHover={{ y: -8, scale: 1.02 }}
-              className="overflow-hidden rounded-2xl bg-white shadow-md hover:shadow-2xl"
+              className="relative overflow-hidden rounded-2xl bg-white shadow-md hover:shadow-2xl"
             >
+              <button
+                aria-label="Sevimlilar"
+                className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur"
+                onClick={() => toggleFavorite(b.id)}
+              >
+                <Heart size={18} className={b.favorites.length > 0 ? "fill-rose-500 text-rose-500" : ""} />
+              </button>
               <Link to={`/books/${b.id}`} className={`relative flex h-36 items-center md:h-44 justify-center overflow-hidden bg-gradient-to-br p-3 text-center text-base font-bold text-white md:p-4 md:text-xl ${covers[b.id % covers.length]}`}>
                 <span className="absolute top-3 left-3 rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-medium backdrop-blur">
                   {b.category.name}

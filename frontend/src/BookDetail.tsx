@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, Bookmark } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, Heart } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
 
@@ -16,6 +16,7 @@ type Detail = {
   copies: { id: number; inventoryNumber: string; status: string; loans: { dueAt: string }[] }[];
   _count: { reservations: number };
   myPosition: number | null;
+  isFavorite: boolean;
 };
 
 const covers = [
@@ -51,6 +52,15 @@ export default function BookDetail() {
       load();
     } catch (err: any) {
       setMessage(err.response?.data?.message ?? "Xato");
+    }
+  }
+
+  async function toggleFavorite() {
+    try {
+      await api.post(`/books/${id}/favorite`);
+      load();
+    } catch {
+      setMessage("Xato");
     }
   }
 
@@ -128,6 +138,13 @@ export default function BookDetail() {
                 <BookOpen size={18} />Onlayn o'qish
               </button>
             )}
+            <button
+              className="flex items-center gap-2 rounded-xl border-2 border-rose-300 px-5 py-2 font-semibold text-rose-500 hover:border-rose-500"
+              onClick={toggleFavorite}
+            >
+              <Heart size={18} className={book.isFavorite ? "fill-rose-500" : ""} />
+              {book.isFavorite ? "Sevimlilardan olib tashlash" : "Sevimlilarga qo'shish"}
+            </button>
             {book.copies.length > 0 && (
               <button
                 className="flex items-center gap-2 rounded-xl border-2 border-fuchsia-300 px-5 py-2 font-semibold text-fuchsia-600 hover:border-fuchsia-500 disabled:cursor-default disabled:opacity-70"

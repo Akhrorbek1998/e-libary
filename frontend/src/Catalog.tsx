@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { BookOpen, GraduationCap, Library, PackageCheck, Search, Tags } from "lucide-react";
 import { api } from "./api";
@@ -176,16 +176,16 @@ export default function Catalog() {
               whileHover={{ y: -8, scale: 1.02 }}
               className="overflow-hidden rounded-2xl bg-white shadow-md hover:shadow-2xl"
             >
-              <div className={`relative flex h-36 items-center md:h-44 justify-center overflow-hidden bg-gradient-to-br p-3 text-center text-base font-bold text-white md:p-4 md:text-xl ${covers[b.id % covers.length]}`}>
+              <Link to={`/books/${b.id}`} className={`relative flex h-36 items-center md:h-44 justify-center overflow-hidden bg-gradient-to-br p-3 text-center text-base font-bold text-white md:p-4 md:text-xl ${covers[b.id % covers.length]}`}>
                 <span className="absolute top-3 left-3 rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-medium backdrop-blur">
                   {b.category.name}
                 </span>
                 <BookOpen className="absolute -right-4 -bottom-4 opacity-20" size={110} />
                 <span className="relative">{b.title}</span>
-              </div>
+              </Link>
               <div className="space-y-2 p-4">
                 <div>
-                  <h2 className="truncate font-semibold">{b.title}</h2>
+                  <Link to={`/books/${b.id}`} className="block truncate font-semibold hover:text-fuchsia-500">{b.title}</Link>
                   <p className="text-sm text-slate-500">{b.author}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">

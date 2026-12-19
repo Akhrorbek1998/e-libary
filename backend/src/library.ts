@@ -273,6 +273,28 @@ library.delete("/reservations/:id", allow(), async (req, res) => {
   res.json({ message: "Bekor qilindi" });
 });
 
+// Bitta kitobning batafsil ma'lumoti
+library.get("/books/:id", allow(), async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const userId = res.locals.user.id;
+  const book = await prisma.book.findUnique({
+    where: { id: bookId },
+    include: {
+      category: true,
+      copies: { include: { loans: { where: { returnedAt: null }, select: { dueAt: true } } } },
+      _count: { select: { reservations: true } },
+    },
+  });
+  if (!book) return res.status(404).json({ message: "Kitob topilmadi" });
+
+  // Foydalanuvchining bron navbatidagi o'rni
+  const mine = await prisma.reservation.findUnique({ where: { userId_bookId: { userId, bookId } } });
+  const myPosition = mine
+    ? (await prisma.reservation.count({ where: { bookId, createdAt: { lt: mine.createdAt } } })) + 1
+    : null;
+  res.json({ ...book, myPosition });
+});
+
 // Profil: ismni o'zgartirish
 library.patch("/me", allow(), async (req, res) => {
   const { fullName } = z.object({ fullName: z.string().min(3) }).parse(req.body);

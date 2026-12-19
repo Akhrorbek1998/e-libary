@@ -142,6 +142,7 @@ export default function Staff() {
             <Head icon={BookPlus} title="Yangi kitob" color="from-fuchsia-500 to-rose-500" />
             <input className={input} name="title" placeholder="Kitob nomi" required />
             <input className={input} name="author" placeholder="Muallif" required />
+            <input className={input} name="description" placeholder="Qisqa tavsif (ixtiyoriy)" />
             <select className={input} name="categoryId" required>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

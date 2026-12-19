@@ -5,6 +5,7 @@ import Staff from "./Staff";
 import Admin from "./Admin";
 import Dashboard from "./Dashboard";
 import Profile from "./Profile";
+import BookDetail from "./BookDetail";
 import type { ReactNode } from "react";
 import MyLoans from "./MyLoans";
 
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
         <Route path="/dashboard" element={<AdminOnly><Dashboard /></AdminOnly>} />
         <Route path="/my" element={<MyOnly><MyLoans /></MyOnly>} />
+        <Route path="/books/:id" element={<MyOnly><BookDetail /></MyOnly>} />
         <Route path="/profile" element={<MyOnly><Profile /></MyOnly>} />
       </Routes>
     </BrowserRouter>

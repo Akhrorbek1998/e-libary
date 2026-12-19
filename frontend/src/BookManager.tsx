@@ -1,0 +1,185 @@
+import { useState } from "react";
+import { FileText, Pencil, Search, Trash2, X } from "lucide-react";
+import { api } from "./api";
+
+export type ManagedCategory = { id: number; name: string };
+export type ManagedBook = {
+  id: number;
+  title: string;
+  author: string;
+  isbn: string | null;
+  year: number | null;
+  description: string | null;
+  fileUrl: string | null;
+  categoryId: number;
+  category: { name: string };
+  copies: { id: number; inventoryNumber: string; status: string }[];
+};
+
+const input = "w-full rounded-xl border border-slate-300 bg-white p-2.5 outline-none";
+const statusNames: Record<string, string> = { AVAILABLE: "Javonda", BORROWED: "Qarzda", LOST: "Yo'qolgan" };
+
+// Kitoblar fondi: qidirish, tahrirlash, o'chirish va kategoriyalarni boshqarish
+export default function BookManager({ books, categories, onChange, notify }: {
+  books: ManagedBook[];
+  categories: ManagedCategory[];
+  onChange: () => unknown;
+  notify: (text: string) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const editing = books.find((b) => b.id === editingId);
+
+  // So'rovni bajaradi, natijani xabar sifatida ko'rsatadi va ro'yxatni yangilaydi
+  async function run(request: () => Promise<unknown>) {
+    try {
+      await request();
+      notify("Bajarildi");
+      await onChange();
+      return true;
+    } catch (err: any) {
+      notify(err.response?.data?.message ?? "Xato");
+      return false;
+    }
+  }
+
+  const shown = books.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <>
+      <div className="space-y-4 rounded-2xl bg-white p-5 shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            Kitoblar fondi
+            <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-sm text-indigo-700">{books.length}</span>
+          </h2>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute top-3 left-3 text-slate-400" size={18} />
+            <input className={`${input} pl-10`} placeholder="Qidirish..." value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <thead className="text-slate-500">
+              <tr><th className="py-2">Kitob</th><th>Kategoriya</th><th>Nusxalar</th><th>PDF</th><th className="text-right">Amallar</th></tr>
+            </thead>
+            <tbody>
+              {shown.map((b) => (
+                <tr key={b.id} className="border-t border-slate-100">
+                  <td className="py-3">
+                    <p className="font-semibold">{b.title}</p>
+                    <p className="text-slate-500">{b.author}</p>
+                  </td>
+                  <td>{b.category.name}</td>
+                  <td>{b.copies.length}</td>
+                  <td>{b.fileUrl && <FileText size={18} className="text-cyan-500" />}</td>
+                  <td className="text-right whitespace-nowrap">
+                    <button className="mr-3 inline-flex items-center gap-1 font-semibold text-indigo-600" onClick={() => setEditingId(b.id)}>
+                      <Pencil size={15} />Tahrirlash
+                    </button>
+                    <button
+                      className="inline-flex items-center gap-1 font-semibold text-rose-500"
+                      onClick={() => confirm(`"${b.title}" o'chirilsinmi?`) && run(() => api.delete(`/books/${b.id}`))}
+                    >
+                      <Trash2 size={15} />O'chirish
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {shown.length === 0 && (
+                <tr><td colSpan={5} className="py-6 text-center text-slate-500">Kitob topilmadi</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-2xl bg-white p-5 shadow-md">
+        <h2 className="text-lg font-bold">Kategoriyalar</h2>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((c) => (
+            <span key={c.id} className="inline-flex items-center gap-2 rounded-full border border-slate-300 py-1.5 pr-2 pl-4 text-sm">
+              {c.name}
+              <span className="text-xs text-slate-500">({books.filter((b) => b.categoryId === c.id).length})</span>
+              <button
+                aria-label="Nomini o'zgartirish"
+                className="text-indigo-600"
+                onClick={() => {
+                  const name = prompt("Kategoriyaning yangi nomi", c.name)?.trim();
+                  if (name && name !== c.name) run(() => api.patch(`/categories/${c.id}`, { name }));
+                }}
+              >
+                <Pencil size={15} />
+              </button>
+              <button
+                aria-label="O'chirish"
+                className="text-rose-500"
+                onClick={() => confirm(`"${c.name}" kategoriyasi o'chirilsinmi?`) && run(() => api.delete(`/categories/${c.id}`))}
+              >
+                <Trash2 size={15} />
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm" onClick={() => setEditingId(null)}>
+          <div className="my-8 w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">Kitobni tahrirlash</h2>
+              <button aria-label="Yopish" onClick={() => setEditingId(null)}><X size={22} /></button>
+            </div>
+
+            <form
+              className="space-y-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const body = {
+                  title: String(f.get("title")),
+                  author: String(f.get("author")),
+                  categoryId: Number(f.get("categoryId")),
+                  year: f.get("year") ? Number(f.get("year")) : null,
+                  isbn: String(f.get("isbn") ?? "").trim() || null,
+                  description: String(f.get("description") ?? ""),
+                };
+                if (await run(() => api.patch(`/books/${editing.id}`, body))) setEditingId(null);
+              }}
+            >
+              <input className={input} name="title" defaultValue={editing.title} placeholder="Kitob nomi" required />
+              <input className={input} name="author" defaultValue={editing.author} placeholder="Muallif" required />
+              <select className={input} name="categoryId" defaultValue={editing.categoryId}>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <div className="grid grid-cols-2 gap-3">
+                <input className={input} name="year" type="number" defaultValue={editing.year ?? ""} placeholder="Yil" />
+                <input className={input} name="isbn" defaultValue={editing.isbn ?? ""} placeholder="ISBN" />
+              </div>
+              <textarea className={input} name="description" rows={3} defaultValue={editing.description ?? ""} placeholder="Tavsif" />
+              <button className="w-full rounded-xl bg-indigo-600 py-2.5 text-white">Saqlash</button>
+            </form>
+
+            <div>
+              <h3 className="mb-2 font-semibold">Nusxalar ({editing.copies.length})</h3>
+              {editing.copies.length === 0 && <p className="text-sm text-slate-500">Nusxa yo'q</p>}
+              {editing.copies.map((c) => (
+                <div key={c.id} className="flex items-center justify-between border-t border-slate-200 py-2 text-sm">
+                  <span>{c.inventoryNumber} <span className="text-slate-500">({statusNames[c.status] ?? c.status})</span></span>
+                  <button
+                    aria-label="Nusxani o'chirish"
+                    className="text-rose-500"
+                    onClick={() => confirm(`${c.inventoryNumber} nusxasi o'chirilsinmi?`) && run(() => api.delete(`/copies/${c.id}`))}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

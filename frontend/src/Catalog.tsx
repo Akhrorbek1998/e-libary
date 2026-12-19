@@ -84,7 +84,7 @@ export default function Catalog() {
       (!category || b.category.name === category) &&
       (type === "all" ||
         (type === "pdf" && Boolean(b.fileUrl)) ||
-        (type === "print" && b.copies.length > 0) ||
+        (type === "print" && b.copies.length > 0 && !b.fileUrl) ||
         (type === "fav" && b.favorites.length > 0))
   );
   const chip = (active: boolean) =>

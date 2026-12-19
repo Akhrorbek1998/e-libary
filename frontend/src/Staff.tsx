@@ -4,10 +4,10 @@ import { AlarmClock, BookOpenCheck, BookPlus, Bookmark, Check, Copy, FileUp, Lib
 import { api } from "./api";
 import Layout from "./Layout";
 import StatCard from "./StatCard";
+import BookManager from "./BookManager";
+import type { ManagedBook as Book, ManagedCategory as Category } from "./BookManager";
 
 type User = { id: number; fullName: string; email: string };
-type Category = { id: number; name: string };
-type Book = { id: number; title: string; copies: { id: number; inventoryNumber: string; status: string }[] };
 type Loan = { id: number; dueAt: string; user: { fullName: string }; copy: { inventoryNumber: string; book: { title: string } } };
 type Reservation = { id: number; book: { title: string }; user: { fullName: string; email: string } };
 
@@ -174,6 +174,8 @@ export default function Staff() {
             <button className="w-full rounded-xl bg-indigo-600 py-2.5 text-white">Qo'shish</button>
           </form>
         </div>
+
+        <BookManager books={books} categories={categories} onChange={load} notify={setMessage} />
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <Section title="Berilgan kitoblar" count={loans.length}>

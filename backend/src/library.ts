@@ -56,6 +56,66 @@ library.post("/books", staff, async (req, res) => {
   res.status(201).json(await prisma.book.create({ data }));
 });
 
+// Kitobni tahrirlash
+library.patch("/books/:id", staff, async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const data = z.object({
+    title: z.string().min(1).optional(),
+    author: z.string().min(1).optional(),
+    categoryId: id.optional(),
+    year: z.number().int().nullable().optional(),
+    isbn: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+  }).parse(req.body);
+  res.json(await prisma.book.update({ where: { id: bookId }, data }));
+});
+
+// Kitobni o'chirish: faqat qarz tarixi va broni yo'q bo'lsa
+library.delete("/books/:id", staff, async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const book = await prisma.book.findUnique({ where: { id: bookId } });
+  if (!book) return res.status(404).json({ message: "Kitob topilmadi" });
+
+  if ((await prisma.loan.count({ where: { copy: { bookId } } })) > 0) {
+    return res.status(409).json({ message: "Bu kitob bo'yicha qarz tarixi bor, o'chirib bo'lmaydi" });
+  }
+  if ((await prisma.reservation.count({ where: { bookId } })) > 0) {
+    return res.status(409).json({ message: "Bu kitob bron qilingan, o'chirib bo'lmaydi" });
+  }
+
+  await prisma.$transaction([
+    prisma.favorite.deleteMany({ where: { bookId } }),
+    prisma.bookCopy.deleteMany({ where: { bookId } }),
+    prisma.book.delete({ where: { id: bookId } }),
+  ]);
+  if (book.fileUrl) fs.unlink(path.resolve("uploads", book.fileUrl), () => {});
+  res.json({ message: "O'chirildi" });
+});
+
+// Nusxani o'chirish: faqat hech qachon berilmagan bo'lsa
+library.delete("/copies/:id", staff, async (req, res) => {
+  const copyId = id.parse(req.params.id);
+  if ((await prisma.loan.count({ where: { copyId } })) > 0) {
+    return res.status(409).json({ message: "Bu nusxa bo'yicha qarz tarixi bor, o'chirib bo'lmaydi" });
+  }
+  await prisma.bookCopy.delete({ where: { id: copyId } });
+  res.json({ message: "O'chirildi" });
+});
+
+// Kategoriyani o'zgartirish va o'chirish
+library.patch("/categories/:id", staff, async (req, res) => {
+  const { name } = z.object({ name: z.string().min(2) }).parse(req.body);
+  res.json(await prisma.category.update({ where: { id: id.parse(req.params.id) }, data: { name } }));
+});
+library.delete("/categories/:id", staff, async (req, res) => {
+  const categoryId = id.parse(req.params.id);
+  if ((await prisma.book.count({ where: { categoryId } })) > 0) {
+    return res.status(409).json({ message: "Bu kategoriyada kitoblar bor, o'chirib bo'lmaydi" });
+  }
+  await prisma.category.delete({ where: { id: categoryId } });
+  res.json({ message: "O'chirildi" });
+});
+
 // Nusxa qo'shish
 library.post("/copies", staff, async (req, res) => {
   const data = z.object({ bookId: id, inventoryNumber: z.string().min(1) }).parse(req.body);

@@ -1,6 +1,7 @@
 import axios from "axios";
 
-export const api = axios.create({ baseURL: "http://localhost:4000/api" });
+export const API_URL = "http://localhost:4000";
+export const api = axios.create({ baseURL: `${API_URL}/api` });
 
 // Har bir so'rovga tokenni qo'shadi
 api.interceptors.request.use((config) => {

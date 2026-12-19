@@ -22,7 +22,7 @@ app.post("/api/login", async (req, res) => {
   if (!user || !ok) return res.status(401).json({ message: "Email yoki parol xato" });
 
   const token = jwt.sign({ id: user.id, role: user.role, v: user.tokenVersion }, process.env.JWT_SECRET!, { expiresIn: "8h" });
-  res.json({ token, user: { id: user.id, fullName: user.fullName, role: user.role } });
+  res.json({ token, user: { id: user.id, fullName: user.fullName, role: user.role, avatar: user.avatar } });
 });
 
 // Kim kirganini qaytaradi
@@ -53,6 +53,8 @@ app.post("/api/users", allow("ADMIN"), async (req, res) => {
   });
   res.status(201).json({ id: user.id });
 });
+
+app.use("/avatars", express.static("uploads/avatars"));
 
 app.use("/api", library);
 

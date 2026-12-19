@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import multer from "multer";
+import fs from "node:fs";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import path from "node:path";
@@ -307,6 +308,60 @@ library.get("/books/:id", allow(), async (req, res) => {
     : null;
   const isFavorite = Boolean(await prisma.favorite.findUnique({ where: { userId_bookId: { userId, bookId } } }));
   res.json({ ...book, myPosition, isFavorite });
+});
+
+// Profil rasmi: faqat JPG, PNG, WebP, 2 MB gacha
+const imageTypes: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+const avatarUpload = multer({
+  storage: multer.diskStorage({
+    destination: "uploads/avatars",
+    filename: (_req, file, cb) => cb(null, `${randomUUID()}${imageTypes[file.mimetype]}`),
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => cb(null, file.mimetype in imageTypes),
+});
+const removeAvatarFile = (name?: string | null) => {
+  if (name) fs.unlink(path.resolve("uploads/avatars", name), () => {});
+};
+
+library.post("/me/avatar", allow(), avatarUpload.single("avatar"), async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: "Faqat JPG, PNG yoki WebP rasm yuklang" });
+  const userId = res.locals.user.id;
+  const old = await prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } });
+  await prisma.user.update({ where: { id: userId }, data: { avatar: req.file.filename } });
+  removeAvatarFile(old?.avatar);
+  res.json({ avatar: req.file.filename });
+});
+
+library.delete("/me/avatar", allow(), async (_req, res) => {
+  const userId = res.locals.user.id;
+  const old = await prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } });
+  await prisma.user.update({ where: { id: userId }, data: { avatar: null } });
+  removeAvatarFile(old?.avatar);
+  res.json({ avatar: null });
+});
+
+// Profil: qisqa statistika
+library.get("/me/summary", allow(), async (_req, res) => {
+  const userId = res.locals.user.id;
+  const [user, total, active, favorites, reservations] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, createdAt: true } }),
+    prisma.loan.count({ where: { userId } }),
+    prisma.loan.count({ where: { userId, returnedAt: null } }),
+    prisma.favorite.count({ where: { userId } }),
+    prisma.reservation.count({ where: { userId } }),
+  ]);
+  res.json({ ...user, total, active, favorites, reservations });
+});
+
+// Profil: barcha qurilmalardan chiqish (joriy qurilma tizimda qoladi)
+library.post("/me/logout-all", allow(), async (_req, res) => {
+  const user = await prisma.user.update({
+    where: { id: res.locals.user.id },
+    data: { tokenVersion: { increment: 1 } },
+  });
+  const token = jwt.sign({ id: user.id, role: user.role, v: user.tokenVersion }, process.env.JWT_SECRET!, { expiresIn: "8h" });
+  res.json({ token });
 });
 
 // Profil: ismni o'zgartirish

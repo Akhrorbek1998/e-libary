@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { BarChart3, BookMarked, BookOpen, ClipboardList, Library, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Scene from "./Scene";
+import { API_URL } from "./api";
+import AvatarViewer from "./AvatarViewer";
 
 // Saqlangan mavzuni sayt ochilishi bilan qo'llaydi
 document.documentElement.classList.toggle("dark", localStorage.getItem("theme") === "dark");
@@ -16,8 +18,17 @@ const roleNames: Record<string, string> = {
 // Barcha sahifalar uchun umumiy tepa panel
 export default function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem("user") ?? "{}");
+  const readUser = () => JSON.parse(localStorage.getItem("user") ?? "{}");
+  const [user, setUser] = useState(readUser);
+  const [viewer, setViewer] = useState(false);
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
+
+  // Profil o'zgarganda (ism, rasm) header yangilanadi
+  useEffect(() => {
+    const update = () => setUser(readUser());
+    window.addEventListener("user-updated", update);
+    return () => window.removeEventListener("user-updated", update);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -34,6 +45,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen text-slate-800">
       <Scene />
+      {viewer && user.avatar && <AvatarViewer src={`${API_URL}/avatars/${user.avatar}`} onClose={() => setViewer(false)} />}
       <header className="sticky top-0 z-20 border-b border-white/50 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 p-3">
           <span className="mr-auto flex items-center gap-2.5 md:mr-4">
@@ -55,9 +67,21 @@ export default function Layout({ children }: { children: ReactNode }) {
 
           <div className="flex items-center gap-2 md:ml-auto md:gap-3">
             <NavLink to="/profile" className="flex items-center gap-2 rounded-xl p-1" title="Profil">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-rose-500 font-bold text-white">
-                {(user.fullName ?? "?")[0]}
-              </span>
+              {user.avatar ? (
+                <img
+                  src={`${API_URL}/avatars/${user.avatar}`}
+                  alt=""
+                  className="h-9 w-9 cursor-zoom-in rounded-full object-cover"
+                  onClick={(e) => {
+                    e.preventDefault(); // profil sahifasiga o'tmaydi, rasm kattalashadi
+                    setViewer(true);
+                  }}
+                />
+              ) : (
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-rose-500 font-bold text-white">
+                  {(user.fullName ?? "?")[0]}
+                </span>
+              )}
               <div className="hidden leading-tight sm:block">
                 <p className="text-sm font-semibold">{user.fullName}</p>
                 <p className="text-xs text-slate-500">{roleNames[user.role] ?? ""}</p>

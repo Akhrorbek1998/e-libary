@@ -139,7 +139,7 @@ export default function Profile() {
             <div className="absolute -bottom-12 left-1/3 h-36 w-36 rotate-45 rounded-3xl border-2 border-white/25" />
           </div>
 
-          <div className="flex flex-col items-center gap-4 px-6 pb-6 sm:flex-row sm:items-end">
+          <div className="flex flex-col items-center gap-4 px-6 pb-6 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="relative -mt-16 shrink-0">
               {avatarSrc ? (
                 <img
@@ -248,7 +248,7 @@ export default function Profile() {
               {showPassword ? "Yashirish" : "Ko'rsatish"}
             </button>
           </div>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <input className={input} name="current" type={showPassword ? "text" : "password"} placeholder="Joriy parol" autoComplete="current-password" required />
             <input
               className={input}

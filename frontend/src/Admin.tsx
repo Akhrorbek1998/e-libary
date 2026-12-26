@@ -83,7 +83,7 @@ export default function Admin() {
             </span>
             <h2 className="text-lg font-bold">Yangi foydalanuvchi</h2>
           </div>
-          <div className="grid gap-3 md:grid-cols-5">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
             <input className={input} name="fullName" placeholder="Ism familiya" minLength={3} required />
             <input className={input} name="email" type="email" placeholder="Email" required />
             <input className={input} name="password" placeholder="Parol (8+ belgi)" minLength={8} required />
@@ -92,7 +92,7 @@ export default function Admin() {
               <option value="LIBRARIAN">Kutubxonachi</option>
               <option value="ADMIN">Admin</option>
             </select>
-            <button className="rounded-xl bg-indigo-600 py-2.5 text-white">Qo'shish</button>
+            <button className="rounded-xl bg-indigo-600 py-2.5 text-white md:col-span-2 xl:col-span-1">Qo'shish</button>
           </div>
         </form>
 

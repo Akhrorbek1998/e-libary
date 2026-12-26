@@ -88,7 +88,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             {/* Telefonda menyu tugmasi */}
             <button
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 hover:bg-indigo-500/10 md:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 hover:bg-indigo-500/10 lg:hidden"
               aria-label="Menyu"
               onClick={() => setOpen(!open)}
             >
@@ -96,7 +96,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </button>
 
             {/* Logotip: bosh sahifaga olib boradi */}
-            <Link to="/" className="mr-auto flex items-center gap-2.5 md:mr-4" onClick={() => setOpen(false)}>
+            <Link to="/" className="mr-auto flex items-center gap-2.5 lg:mr-4" onClick={() => setOpen(false)}>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/30">
                 <Library size={22} />
               </span>
@@ -106,27 +106,27 @@ export default function Layout({ children }: { children: ReactNode }) {
             </Link>
 
             {/* Kompyuterda menyu */}
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav className="hidden items-center gap-1 lg:flex">
               {items.map(({ to, label, Icon, end }) => (
-                <NavLink key={to} to={to} end={end} className={link}>
-                  <Icon size={18} />{label}
+                <NavLink key={to} to={to} end={end} className={link} title={label}>
+                  <Icon size={18} /><span className="hidden xl:inline">{label}</span>
                 </NavLink>
               ))}
             </nav>
 
-            <div className="flex items-center gap-2 md:ml-auto md:gap-3">
+            <div className="flex items-center gap-2 lg:ml-auto lg:gap-3">
               <NavLink to="/profile" className="flex items-center gap-2 rounded-xl p-1" title="Profil">
                 {avatar}
-                <div className="hidden leading-tight lg:block">
+                <div className="hidden leading-tight xl:block">
                   <p className="text-sm font-semibold">{user.fullName}</p>
                   <p className="text-xs text-slate-500">{roleNames[user.role] ?? ""}</p>
                 </div>
               </NavLink>
-              <button className={`hidden p-2 md:flex ${iconButton}`} aria-label="Mavzuni almashtirish" onClick={() => setDark(!dark)}>
+              <button className={`hidden p-2 lg:flex ${iconButton}`} aria-label="Mavzuni almashtirish" onClick={() => setDark(!dark)}>
                 {dark ? <Sun size={18} /> : <Moon size={18} />}
               </button>
-              <button className={`hidden md:flex ${iconButton}`} onClick={logout}>
-                <LogOut size={16} />Chiqish
+              <button className={`hidden lg:flex ${iconButton}`} title="Chiqish" onClick={logout}>
+                <LogOut size={16} /><span className="hidden xl:inline">Chiqish</span>
               </button>
             </div>
           </div>
@@ -136,7 +136,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-3 space-y-1 border-t border-slate-200/60 pt-3 md:hidden"
+              className="mt-3 space-y-1 border-t border-slate-200/60 pt-3 lg:hidden"
             >
               <NavLink to="/profile" className="mb-2 flex items-center gap-3 rounded-xl p-2" onClick={() => setOpen(false)}>
                 {avatar}

@@ -163,6 +163,31 @@ library.post("/loans", staff, async (req, res) => {
   res.status(201).json(loan);
 });
 
+// Qarz muddatini bir marta 7 kunga uzaytirish (faqat egasi)
+library.post("/loans/:id/extend", allow(), async (req, res) => {
+  const loanId = id.parse(req.params.id);
+  const userId = res.locals.user.id;
+  const loan = await prisma.loan.findUnique({ where: { id: loanId }, include: { copy: true } });
+
+  if (!loan || loan.userId !== userId || loan.returnedAt) {
+    return res.status(404).json({ message: "Faol qarz topilmadi" });
+  }
+  if (loan.extended) {
+    return res.status(409).json({ message: "Muddat allaqachon bir marta uzaytirilgan" });
+  }
+  if (loan.dueAt < new Date()) {
+    return res.status(409).json({ message: "Muddati o'tgan kitobni uzaytirib bo'lmaydi, uni qaytaring" });
+  }
+  const others = await prisma.reservation.count({ where: { bookId: loan.copy.bookId, userId: { not: userId } } });
+  if (others > 0) {
+    return res.status(409).json({ message: "Bu kitob boshqa foydalanuvchilar uchun bron qilingan" });
+  }
+
+  const dueAt = new Date(loan.dueAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const updated = await prisma.loan.update({ where: { id: loanId }, data: { dueAt, extended: true } });
+  res.json({ dueAt: updated.dueAt, extended: updated.extended });
+});
+
 // Kitobni qaytarish
 library.post("/loans/:id/return", staff, async (req, res) => {
   const loanId = id.parse(req.params.id);
@@ -315,10 +340,17 @@ library.post("/books/:id/reserve", allow(), async (req, res) => {
   res.status(201).json({ message: "Bron qilindi" });
 });
 library.get("/my-reservations", allow(), async (_req, res) => {
-  res.json(await prisma.reservation.findMany({
+  const list = await prisma.reservation.findMany({
     where: { userId: res.locals.user.id },
     include: { book: true },
-  }));
+    orderBy: { createdAt: "asc" },
+  });
+  // Har bir bron uchun navbatdagi o'rin va navbat uzunligi
+  res.json(await Promise.all(list.map(async (r) => ({
+    ...r,
+    position: (await prisma.reservation.count({ where: { bookId: r.bookId, createdAt: { lt: r.createdAt } } })) + 1,
+    queueSize: await prisma.reservation.count({ where: { bookId: r.bookId } }),
+  }))));
 });
 library.get("/reservations", staff, async (_req, res) => {
   res.json(await prisma.reservation.findMany({

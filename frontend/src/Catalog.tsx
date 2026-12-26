@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { BookOpen, GraduationCap, Heart, Library, PackageCheck, Search, Tags } from "lucide-react";
+import { BookOpen, ChevronDown, GraduationCap, Heart, Library, PackageCheck, Search, Tags } from "lucide-react";
 import { api } from "./api";
 import Layout from "./Layout";
 
@@ -32,6 +32,9 @@ export default function Catalog() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [type, setType] = useState("all");
+  const [sort, setSort] = useState("new");
+  const [onlyFav, setOnlyFav] = useState(false);
+  const [page, setPage] = useState(0);
 
   // Kitoblar ro'yxatini serverdan oladi
   const loadBooks = useCallback(() => {
@@ -47,6 +50,9 @@ export default function Catalog() {
   }, [q, navigate]);
 
   useEffect(loadBooks, [loadBooks]);
+
+  // Qidiruv, filtr yoki saralash o'zgarsa, birinchi sahifaga qaytadi
+  useEffect(() => setPage(0), [q, category, type, sort, onlyFav]);
 
   // PDF token bilan yuklab olinib, yangi oynada ochiladi
   async function read(id: number) {
@@ -79,14 +85,32 @@ export default function Catalog() {
   }
 
   const categories = [...new Set(books.map((b) => b.category.name))];
-  const shown = books.filter(
+  const filtered = books.filter(
     (b) =>
       (!category || b.category.name === category) &&
+      (!onlyFav || b.favorites.length > 0) &&
       (type === "all" ||
         (type === "pdf" && Boolean(b.fileUrl)) ||
-        (type === "print" && b.copies.length > 0 && !b.fileUrl) ||
-        (type === "fav" && b.favorites.length > 0))
+        (type === "print" && b.copies.length > 0 && !b.fileUrl))
   );
+
+  // Saralash va sahifalash (12 tadan)
+  const sorted = [...filtered].sort((a, b) => {
+    if (sort === "title") return a.title.localeCompare(b.title);
+    if (sort === "title-desc") return b.title.localeCompare(a.title);
+    if (sort === "author") return a.author.localeCompare(b.author);
+    return b.id - a.id; // yangi qo'shilganlar birinchi
+  });
+  const pageSize = 12;
+  const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const current = Math.min(page, pages - 1);
+  const shown = sorted.slice(current * pageSize, (current + 1) * pageSize);
+
+  function goTo(i: number) {
+    setPage(i);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const chip = (active: boolean) =>
     `cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium ${
       active ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white"
@@ -155,22 +179,70 @@ export default function Catalog() {
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {[
-          ["all", "Barchasi"],
-          ["pdf", "Elektron (PDF)"],
-          ["print", "Bosma"],
-          ["fav", "♥ Sevimlilar"],
-        ].map(([value, label]) => (
-          <button key={value} className={chip(type === value)} onClick={() => setType(value)}>{label}</button>
-        ))}
-      </div>
+      <div className="mt-5 space-y-3 rounded-2xl bg-white p-4 shadow-md">
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <p className="mb-1.5 text-sm font-semibold text-slate-600">Kitob turi</p>
+            <div className="flex gap-1 rounded-xl border border-slate-200 p-1">
+              {[
+                ["all", "Barchasi"],
+                ["pdf", "Elektron (PDF)"],
+                ["print", "Bosma"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  className={`tab-btn rounded-lg px-3 py-1.5 text-sm font-semibold ${type === value ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-indigo-500/10"}`}
+                  onClick={() => setType(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div className="my-5 flex flex-wrap gap-2">
-        <button className={chip(!category)} onClick={() => setCategory("")}>Barcha kategoriyalar</button>
-        {categories.map((c) => (
-          <button key={c} className={chip(category === c)} onClick={() => setCategory(c)}>{c}</button>
-        ))}
+          <div className="min-w-44 flex-1 sm:flex-none">
+            <p className="mb-1.5 text-sm font-semibold text-slate-600">Kategoriya</p>
+            <div className="relative">
+              <select className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pr-11 pl-4 text-sm font-medium outline-none" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Barcha kategoriyalar</option>
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+              <ChevronDown size={18} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+
+          <div className="min-w-44 flex-1 sm:flex-none">
+            <p className="mb-1.5 text-sm font-semibold text-slate-600">Saralash</p>
+            <div className="relative">
+              <select className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pr-11 pl-4 text-sm font-medium outline-none" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="new">Yangi qo'shilganlar</option>
+              <option value="title">Nomi (A-Z)</option>
+              <option value="title-desc">Nomi (Z-A)</option>
+              <option value="author">Muallif (A-Z)</option>
+            </select>
+              <ChevronDown size={18} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+
+          <button
+            className={`tab-btn flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${onlyFav ? "border-rose-400 text-rose-500" : "border-slate-200 text-slate-600"}`}
+            onClick={() => setOnlyFav(!onlyFav)}
+          >
+            <Heart size={16} className={onlyFav ? "fill-rose-500" : ""} />Sevimlilar
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+          <span>{filtered.length} ta kitob topildi</span>
+          {(q || category || type !== "all" || onlyFav) && (
+            <button
+              className="tab-btn font-semibold text-indigo-600"
+              onClick={() => { setQ(""); setCategory(""); setType("all"); setOnlyFav(false); }}
+            >
+              Filtrlarni tozalash
+            </button>
+          )}
+        </div>
       </div>
 
       {shown.length === 0 && <p className="py-10 text-center text-slate-500">Kitob topilmadi</p>}
@@ -241,6 +313,27 @@ export default function Catalog() {
           );
         })}
       </div>
+
+      {sorted.length > 0 && (
+        <div className="mt-8 space-y-3">
+          {pages > 1 && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button className={`${chip(false)} disabled:opacity-40`} disabled={current === 0} onClick={() => goTo(current - 1)}>
+                ‹ Oldingi
+              </button>
+              {Array.from({ length: pages }, (_, i) => (
+                <button key={i} className={`${chip(i === current)} min-w-10`} onClick={() => goTo(i)}>{i + 1}</button>
+              ))}
+              <button className={`${chip(false)} disabled:opacity-40`} disabled={current === pages - 1} onClick={() => goTo(current + 1)}>
+                Keyingi ›
+              </button>
+            </div>
+          )}
+          <p className="text-center text-sm text-slate-500">
+            {current * pageSize + 1}-{current * pageSize + shown.length} / {sorted.length} ta kitob
+          </p>
+        </div>
+      )}
     </Layout>
   );
 }

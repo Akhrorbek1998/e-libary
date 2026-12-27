@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, Bookmark, Heart } from "lucide-react";
-import { api } from "./api";
+import { API_URL, api } from "./api";
 import Layout from "./Layout";
 
 type Detail = {
@@ -12,6 +12,7 @@ type Detail = {
   year: number | null;
   description: string | null;
   fileUrl: string | null;
+  cover: string | null;
   category: { name: string };
   copies: { id: number; inventoryNumber: string; status: string; loans: { dueAt: string }[] }[];
   _count: { reservations: number };
@@ -100,8 +101,14 @@ export default function BookDetail() {
       {back}
       <div className="grid gap-6 md:grid-cols-[280px_1fr]">
         <div className={`relative flex h-72 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-center text-2xl font-extrabold text-white shadow-xl md:h-96 ${covers[book.id % covers.length]}`}>
-          <BookOpen className="absolute -right-6 -bottom-6 opacity-20" size={180} />
-          <span className="relative">{book.title}</span>
+          {book.cover ? (
+            <img src={`${API_URL}/covers/${book.cover}`} alt={book.title} className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <>
+              <BookOpen className="absolute -right-6 -bottom-6 opacity-20" size={180} />
+              <span className="relative">{book.title}</span>
+            </>
+          )}
         </div>
 
         <div className="space-y-5">

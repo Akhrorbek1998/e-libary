@@ -56,6 +56,8 @@ app.post("/api/users", allow("ADMIN"), async (req, res) => {
 
 app.use("/avatars", express.static("uploads/avatars"));
 
+app.use("/covers", express.static("uploads/covers"));
+
 app.use("/api", library);
 
 app.listen(4000, () => console.log("Server: http://localhost:4000"));

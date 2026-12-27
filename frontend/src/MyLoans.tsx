@@ -13,7 +13,7 @@ type Loan = {
   extended: boolean;
   copy: { inventoryNumber: string; book: { title: string; author: string } };
 };
-type Reservation = { id: number; position: number; queueSize: number; book: { title: string; author: string } };
+type Reservation = { id: number; holdUntil: string | null; position: number; queueSize: number; book: { title: string; author: string } };
 type Tab = "active" | "reserved" | "history";
 
 const date = (value: string) => new Date(value).toLocaleDateString("ru-RU");
@@ -180,9 +180,15 @@ export default function MyLoans() {
                     <div className="min-w-0">
                       <h3 className="leading-tight font-bold">{r.book.title}</h3>
                       <p className="text-sm text-slate-500">{r.book.author}</p>
-                      <span className="mt-1 inline-block rounded-full bg-fuchsia-100 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-700">
-                        Navbatingiz: {r.position} / {r.queueSize}
-                      </span>
+                      {r.holdUntil ? (
+                        <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          Kitob tayyor! {date(r.holdUntil)} gacha olib keting
+                        </span>
+                      ) : (
+                        <span className="mt-1 inline-block rounded-full bg-fuchsia-100 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-700">
+                          Navbatingiz: {r.position} / {r.queueSize}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <button

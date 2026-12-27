@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { BookOpen, ChevronDown, GraduationCap, Heart, Library, PackageCheck, Search, Tags } from "lucide-react";
-import { api } from "./api";
+import { API_URL, api } from "./api";
 import Layout from "./Layout";
 
 type Book = {
@@ -10,6 +10,7 @@ type Book = {
   title: string;
   author: string;
   fileUrl: string | null;
+  cover: string | null;
   category: { name: string };
   copies: { status: string }[];
   _count: { reservations: number };
@@ -269,12 +270,19 @@ export default function Catalog() {
               >
                 <Heart size={18} className={b.favorites.length > 0 ? "fill-rose-500 text-rose-500" : ""} />
               </button>
-              <Link to={`/books/${b.id}`} className={`relative flex h-36 items-center md:h-44 justify-center overflow-hidden bg-gradient-to-br p-3 text-center text-base font-bold text-white md:p-4 md:text-xl ${covers[b.id % covers.length]}`}>
-                <span className="absolute top-3 left-3 rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-medium backdrop-blur">
+              <Link to={`/books/${b.id}`} className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-gradient-to-br p-3 text-center text-base font-bold text-white md:p-4 md:text-xl ${covers[b.id % covers.length]}`}>
+                {b.cover && (
+                  <img src={`${API_URL}/covers/${b.cover}`} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                )}
+                <span className="absolute top-3 left-3 z-10 rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-medium backdrop-blur">
                   {b.category.name}
                 </span>
-                <BookOpen className="absolute -right-4 -bottom-4 opacity-20" size={110} />
-                <span className="relative">{b.title}</span>
+                {!b.cover && (
+                  <>
+                    <BookOpen className="absolute -right-4 -bottom-4 opacity-20" size={110} />
+                    <span className="relative">{b.title}</span>
+                  </>
+                )}
               </Link>
               <div className="space-y-2 p-4">
                 <div>

@@ -14,6 +14,31 @@ export const library = Router();
 const staff = allow("ADMIN", "LIBRARIAN");
 const id = z.coerce.number().int().positive();
 
+// Bron muddati: kitob tayyor bo'lgan navbatdagi bronlarga 2 kun beriladi,
+// olib ketilmasa bron o'chadi va navbat keyingisiga o'tadi
+const HOLD_DAYS = 2;
+async function syncReservations() {
+  const now = new Date();
+  await prisma.reservation.deleteMany({ where: { holdUntil: { lt: now } } });
+
+  const queue = await prisma.reservation.findMany({ orderBy: { createdAt: "asc" } });
+  const byBook = new Map<number, typeof queue>();
+  for (const r of queue) byBook.set(r.bookId, [...(byBook.get(r.bookId) ?? []), r]);
+
+  for (const [bookId, list] of byBook) {
+    const free = await prisma.bookCopy.count({ where: { bookId, status: "AVAILABLE" } });
+    const next = list.slice(0, free).filter((r) => !r.holdUntil);
+    if (next.length > 0) {
+      await prisma.reservation.updateMany({
+        where: { id: { in: next.map((r) => r.id) } },
+        data: { holdUntil: new Date(now.getTime() + HOLD_DAYS * 24 * 60 * 60 * 1000) },
+      });
+    }
+  }
+}
+setInterval(() => syncReservations().catch(console.error), 60_000);
+syncReservations().catch(console.error);
+
 // Kategoriyalar
 library.get("/categories", allow(), async (_req, res) => {
   res.json(await prisma.category.findMany());
@@ -89,6 +114,7 @@ library.delete("/books/:id", staff, async (req, res) => {
     prisma.book.delete({ where: { id: bookId } }),
   ]);
   if (book.fileUrl) fs.unlink(path.resolve("uploads", book.fileUrl), () => {});
+  removeCoverFile(book.cover);
   res.json({ message: "O'chirildi" });
 });
 
@@ -119,7 +145,9 @@ library.delete("/categories/:id", staff, async (req, res) => {
 // Nusxa qo'shish
 library.post("/copies", staff, async (req, res) => {
   const data = z.object({ bookId: id, inventoryNumber: z.string().min(1) }).parse(req.body);
-  res.status(201).json(await prisma.bookCopy.create({ data }));
+  const copy = await prisma.bookCopy.create({ data });
+  await syncReservations();
+  res.status(201).json(copy);
 });
 
 // Kitob berish: ko'pi bilan 3 ta, 14 kunga
@@ -199,6 +227,7 @@ library.post("/loans/:id/return", staff, async (req, res) => {
     prisma.loan.update({ where: { id: loanId }, data: { returnedAt: new Date() } }),
     prisma.bookCopy.update({ where: { id: loan.copyId }, data: { status: "AVAILABLE" } }),
   ]);
+  await syncReservations();
   res.json({ message: "Qaytarildi" });
 });
 
@@ -306,11 +335,25 @@ const upload = multer({
 // PDF yuklash: faqat xodimlar
 library.post("/books/:id/file", staff, upload.single("file"), async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "Faqat PDF fayl yuklang" });
-  await prisma.book.update({
-    where: { id: id.parse(req.params.id) },
-    data: { fileUrl: req.file.filename },
-  });
+  const bookId = id.parse(req.params.id);
+  const old = await prisma.book.findUnique({ where: { id: bookId }, select: { fileUrl: true } });
+  if (!old) {
+    fs.unlink(path.resolve("uploads", req.file.filename), () => {});
+    return res.status(404).json({ message: "Kitob topilmadi" });
+  }
+  await prisma.book.update({ where: { id: bookId }, data: { fileUrl: req.file.filename } });
+  if (old.fileUrl) fs.unlink(path.resolve("uploads", old.fileUrl), () => {}); // eski fayl o'chadi
   res.json({ message: "Yuklandi" });
+});
+
+// PDF'ni o'chirish: kitob faqat bosma bo'lib qoladi
+library.delete("/books/:id/file", staff, async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const book = await prisma.book.findUnique({ where: { id: bookId }, select: { fileUrl: true } });
+  if (!book?.fileUrl) return res.status(404).json({ message: "PDF fayl yo'q" });
+  await prisma.book.update({ where: { id: bookId }, data: { fileUrl: null } });
+  fs.unlink(path.resolve("uploads", book.fileUrl), () => {});
+  res.json({ message: "O'chirildi" });
 });
 
 // PDF o'qish: faqat tizimga kirganlar
@@ -337,6 +380,7 @@ library.post("/books/:id/reserve", allow(), async (req, res) => {
     return res.status(409).json({ message: "Siz bu kitobni bron qilgansiz" });
   }
   await prisma.reservation.create({ data: { userId, bookId } });
+  await syncReservations();
   res.status(201).json({ message: "Bron qilindi" });
 });
 library.get("/my-reservations", allow(), async (_req, res) => {
@@ -364,6 +408,7 @@ library.delete("/reservations/:id", allow(), async (req, res) => {
   await prisma.reservation.deleteMany({
     where: { id: id.parse(req.params.id), ...(role === "STUDENT" && { userId }) },
   });
+  await syncReservations();
   res.json({ message: "Bekor qilindi" });
 });
 
@@ -415,6 +460,41 @@ const avatarUpload = multer({
 const removeAvatarFile = (name?: string | null) => {
   if (name) fs.unlink(path.resolve("uploads/avatars", name), () => {});
 };
+
+// Kitob muqovasi: JPG, PNG, WebP, 3 MB gacha
+const coverUpload = multer({
+  storage: multer.diskStorage({
+    destination: "uploads/covers",
+    filename: (_req, file, cb) => cb(null, `${randomUUID()}${imageTypes[file.mimetype]}`),
+  }),
+  limits: { fileSize: 3 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => cb(null, file.mimetype in imageTypes),
+});
+const removeCoverFile = (name?: string | null) => {
+  if (name) fs.unlink(path.resolve("uploads/covers", name), () => {});
+};
+
+library.post("/books/:id/cover", staff, coverUpload.single("cover"), async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: "Faqat JPG, PNG yoki WebP rasm yuklang (3 MB gacha)" });
+  const bookId = id.parse(req.params.id);
+  const old = await prisma.book.findUnique({ where: { id: bookId }, select: { cover: true } });
+  if (!old) {
+    removeCoverFile(req.file.filename);
+    return res.status(404).json({ message: "Kitob topilmadi" });
+  }
+  await prisma.book.update({ where: { id: bookId }, data: { cover: req.file.filename } });
+  removeCoverFile(old.cover);
+  res.json({ cover: req.file.filename });
+});
+
+library.delete("/books/:id/cover", staff, async (req, res) => {
+  const bookId = id.parse(req.params.id);
+  const book = await prisma.book.findUnique({ where: { id: bookId }, select: { cover: true } });
+  if (!book?.cover) return res.status(404).json({ message: "Muqova rasmi yo'q" });
+  await prisma.book.update({ where: { id: bookId }, data: { cover: null } });
+  removeCoverFile(book.cover);
+  res.json({ cover: null });
+});
 
 library.post("/me/avatar", allow(), avatarUpload.single("avatar"), async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "Faqat JPG, PNG yoki WebP rasm yuklang" });

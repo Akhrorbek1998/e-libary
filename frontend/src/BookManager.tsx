@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, FileText, Pencil, Search, Trash2, X } from "lucide-react";
-import { api } from "./api";
+import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, Pencil, Search, Trash2, X } from "lucide-react";
+import { API_URL, api } from "./api";
 
 export type ManagedCategory = { id: number; name: string };
 export type ManagedBook = {
@@ -11,6 +11,7 @@ export type ManagedBook = {
   year: number | null;
   description: string | null;
   fileUrl: string | null;
+  cover: string | null;
   categoryId: number;
   category: { name: string };
   copies: { id: number; inventoryNumber: string; status: string }[];
@@ -18,6 +19,25 @@ export type ManagedBook = {
 
 const input = "w-full rounded-xl border border-slate-300 bg-white p-2.5 outline-none";
 const statusNames: Record<string, string> = { AVAILABLE: "Javonda", BORROWED: "Qarzda", LOST: "Yo'qolgan" };
+
+// Yashirin fayl tanlash maydoni, tugma ko'rinishida
+function FilePicker({ label, accept, onPick }: { label: string; accept: string; onPick: (file: File) => void }) {
+  return (
+    <label className="cursor-pointer rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:border-indigo-500 hover:bg-indigo-500/10">
+      {label}
+      <input
+        type="file"
+        accept={accept}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onPick(file);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+}
 
 // Kitoblar fondi: qidirish, tahrirlash, o'chirish va kategoriyalarni boshqarish
 export default function BookManager({ books, categories, onChange, notify }: {
@@ -42,6 +62,12 @@ export default function BookManager({ books, categories, onChange, notify }: {
       notify(err.response?.data?.message ?? "Xato");
       return false;
     }
+  }
+
+  async function upload(url: string, field: string, file: File) {
+    const body = new FormData();
+    body.append(field, file);
+    await run(() => api.post(url, body));
   }
 
   const shown = books.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(q.toLowerCase()));
@@ -187,6 +213,56 @@ export default function BookManager({ books, categories, onChange, notify }: {
               <textarea className={input} name="description" rows={3} defaultValue={editing.description ?? ""} placeholder="Tavsif" />
               <button className="w-full rounded-xl bg-indigo-600 py-2.5 text-white">Saqlash</button>
             </form>
+
+            <div className="space-y-4 border-t border-slate-200 pt-4">
+              <h3 className="font-semibold">Fayllar</h3>
+
+              <div className="flex items-center gap-4">
+                {editing.cover ? (
+                  <img src={`${API_URL}/covers/${editing.cover}`} alt="" className="h-24 w-[4.5rem] rounded-lg object-cover shadow" />
+                ) : (
+                  <span className="flex h-24 w-[4.5rem] items-center justify-center rounded-lg bg-slate-300/40 text-slate-400">
+                    <ImageIcon size={24} />
+                  </span>
+                )}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Muqova rasmi</p>
+                  <div className="flex flex-wrap gap-2">
+                    <FilePicker
+                      label={editing.cover ? "Almashtirish" : "Yuklash"}
+                      accept="image/jpeg,image/png,image/webp"
+                      onPick={(f) => upload(`/books/${editing.id}/cover`, "cover", f)}
+                    />
+                    {editing.cover && (
+                      <button className="rounded-xl border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-500" onClick={() => run(() => api.delete(`/books/${editing.id}/cover`))}>
+                        O'chirish
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${editing.fileUrl ? "bg-cyan-100 text-cyan-600" : "bg-slate-300/40 text-slate-400"}`}>
+                  <FileText size={24} />
+                </span>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Elektron variant (PDF): {editing.fileUrl ? "yuklangan" : "yo'q"}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <FilePicker
+                      label={editing.fileUrl ? "Almashtirish" : "Yuklash"}
+                      accept="application/pdf"
+                      onPick={(f) => upload(`/books/${editing.id}/file`, "file", f)}
+                    />
+                    {editing.fileUrl && (
+                      <button className="rounded-xl border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-500" onClick={() => confirm("PDF o'chirilsinmi? Kitob faqat bosma bo'lib qoladi.") && run(() => api.delete(`/books/${editing.id}/file`))}>
+                        O'chirish
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div>
               <h3 className="mb-2 font-semibold">Nusxalar ({editing.copies.length})</h3>

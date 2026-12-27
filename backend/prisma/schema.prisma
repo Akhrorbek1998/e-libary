@@ -50,6 +50,7 @@ model Book {
   year        Int?
   description String?
   fileUrl     String?    // elektron variant (PDF)
+  cover       String?    // muqova rasmi fayl nomi
   category    Category   @relation(fields: [categoryId], references: [id])
   categoryId  Int
   copies      BookCopy[]
@@ -88,6 +89,7 @@ model Reservation {
   book      Book     @relation(fields: [bookId], references: [id])
   bookId    Int
   createdAt DateTime @default(now())
+  holdUntil DateTime? // kitob tayyor bo'lsa: shu sanagacha olib ketilishi kerak
 
   @@unique([userId, bookId])
 }

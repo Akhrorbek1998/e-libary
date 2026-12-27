@@ -9,7 +9,7 @@ import type { ManagedBook as Book, ManagedCategory as Category } from "./BookMan
 
 type User = { id: number; fullName: string; email: string };
 type Loan = { id: number; dueAt: string; user: { fullName: string }; copy: { inventoryNumber: string; book: { title: string } } };
-type Reservation = { id: number; book: { title: string }; user: { fullName: string; email: string } };
+type Reservation = { id: number; holdUntil: string | null; book: { title: string }; user: { fullName: string; email: string } };
 type Tab = "circulation" | "fund" | "add";
 
 const input = "w-full rounded-xl border border-slate-300 bg-white p-2.5 outline-none";
@@ -96,6 +96,30 @@ export default function Staff() {
       send(url, data);
       e.currentTarget.reset();
     };
+  }
+
+  // Yangi kitobni yaratadi, muqova tanlangan bo'lsa uni ham yuklaydi
+  async function addBook(form: HTMLFormElement) {
+    const f = new FormData(form);
+    try {
+      const { data } = await api.post("/books", {
+        title: f.get("title"),
+        author: f.get("author"),
+        description: f.get("description"),
+        categoryId: Number(f.get("categoryId")),
+      });
+      const cover = f.get("cover");
+      if (cover instanceof File && cover.size > 0) {
+        const body = new FormData();
+        body.append("cover", cover);
+        await api.post(`/books/${data.id}/cover`, body);
+      }
+      form.reset();
+      setMessage("Bajarildi");
+      await load();
+    } catch (err: any) {
+      setMessage(err.response?.data?.message ?? "Xato");
+    }
   }
 
   const free = books.flatMap((b) =>
@@ -200,8 +224,12 @@ export default function Staff() {
                     <p className="font-semibold">{title}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {list.map((r, i) => (
-                        <span key={r.id} className="inline-flex items-center gap-2 rounded-full bg-fuchsia-100 py-1 pr-2 pl-1 text-xs font-medium text-fuchsia-700" title={r.user.email}>
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-fuchsia-500 text-white">{i + 1}</span>
+                        <span
+                          key={r.id}
+                          className={`inline-flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-xs font-medium ${r.holdUntil ? "bg-emerald-100 text-emerald-700" : "bg-fuchsia-100 text-fuchsia-700"}`}
+                          title={r.holdUntil ? `${r.user.email}: ${date(r.holdUntil)} gacha olib ketishi kerak` : r.user.email}
+                        >
+                          <span className={`flex h-5 w-5 items-center justify-center rounded-full text-white ${r.holdUntil ? "bg-emerald-500" : "bg-fuchsia-500"}`}>{i + 1}</span>
                           {r.user.fullName}
                           <button
                             aria-label="Bronni bekor qilish"
@@ -228,11 +256,21 @@ export default function Staff() {
 
         {tab === "add" && (
           <div className="grid items-start gap-5 md:grid-cols-2">
-            <form className={card} onSubmit={submit("/books")}>
+            <form
+              className={card}
+              onSubmit={(e) => {
+                e.preventDefault();
+                addBook(e.currentTarget);
+              }}
+            >
               <Head icon={BookPlus} title="Yangi kitob" color="from-fuchsia-500 to-rose-500" />
               <input className={input} name="title" placeholder="Kitob nomi" required />
               <input className={input} name="author" placeholder="Muallif" required />
               <input className={input} name="description" placeholder="Qisqa tavsif (ixtiyoriy)" />
+              <div>
+                <p className="mb-1 text-sm text-slate-500">Muqova rasmi (ixtiyoriy)</p>
+                <input className={file} name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
+              </div>
               <select className={input} name="categoryId" required>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>

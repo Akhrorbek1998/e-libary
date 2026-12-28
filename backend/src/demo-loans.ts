@@ -1,6 +1,12 @@
 import "dotenv/config";
 import { prisma } from "./db.js";
 
+// Demo skript: faqat test muhiti uchun (production'da ma'lum parollar bilan hisob yaratilmasligi kerak)
+if (process.env.NODE_ENV === "production" && !process.env.ALLOW_DEMO) {
+  console.error("Bu skript faqat test muhiti uchun. Production'da ishlatilmaydi.");
+  process.exit(1);
+}
+
 // DEMO: statistika grafiklari to'lishi uchun o'tgan oylarga qaytarilgan qarzlar yaratadi
 const user = await prisma.user.findFirst({ where: { role: "STUDENT" } });
 const copies = await prisma.bookCopy.findMany();

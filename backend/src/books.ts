@@ -1,6 +1,12 @@
 import "dotenv/config";
 import { prisma } from "./db.js";
 
+// Demo skript: faqat test muhiti uchun (production'da ma'lum parollar bilan hisob yaratilmasligi kerak)
+if (process.env.NODE_ENV === "production" && !process.env.ALLOW_DEMO) {
+  console.error("Bu skript faqat test muhiti uchun. Production'da ishlatilmaydi.");
+  process.exit(1);
+}
+
 // [kitob, muallif, kategoriya, nusxalar soni, tavsif]
 const books: [string, string, string, number, string][] = [
   ["O'tkan kunlar", "Abdulla Qodiriy", "Badiiy adabiyot", 3, "O'zbek adabiyotidagi birinchi roman. Otabek va Kumushning muhabbati orqali XIX asr o'rtalaridagi Turkiston hayoti tasvirlanadi."],

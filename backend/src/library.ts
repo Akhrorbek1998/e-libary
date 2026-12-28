@@ -9,6 +9,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { prisma } from "./db.js";
 import { allow } from "./auth.js";
+import { config } from "./config.js";
 
 export const library = Router();
 const staff = allow("ADMIN", "LIBRARIAN");
@@ -113,7 +114,7 @@ library.delete("/books/:id", staff, async (req, res) => {
     prisma.bookCopy.deleteMany({ where: { bookId } }),
     prisma.book.delete({ where: { id: bookId } }),
   ]);
-  if (book.fileUrl) fs.unlink(path.resolve("uploads", book.fileUrl), () => {});
+  if (book.fileUrl) fs.unlink(path.join(config.uploadDir, book.fileUrl), () => {});
   removeCoverFile(book.cover);
   res.json({ message: "O'chirildi" });
 });
@@ -325,7 +326,7 @@ library.patch("/admin/users/:id", allow("ADMIN"), async (req, res) => {
 // PDF fayllar uploads papkasida saqlanadi
 const upload = multer({
   storage: multer.diskStorage({
-    destination: "uploads",
+    destination: config.uploadDir,
     filename: (_req, _file, cb) => cb(null, `${randomUUID()}.pdf`),
   }),
   limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
@@ -338,11 +339,11 @@ library.post("/books/:id/file", staff, upload.single("file"), async (req, res) =
   const bookId = id.parse(req.params.id);
   const old = await prisma.book.findUnique({ where: { id: bookId }, select: { fileUrl: true } });
   if (!old) {
-    fs.unlink(path.resolve("uploads", req.file.filename), () => {});
+    fs.unlink(path.join(config.uploadDir, req.file.filename), () => {});
     return res.status(404).json({ message: "Kitob topilmadi" });
   }
   await prisma.book.update({ where: { id: bookId }, data: { fileUrl: req.file.filename } });
-  if (old.fileUrl) fs.unlink(path.resolve("uploads", old.fileUrl), () => {}); // eski fayl o'chadi
+  if (old.fileUrl) fs.unlink(path.join(config.uploadDir, old.fileUrl), () => {}); // eski fayl o'chadi
   res.json({ message: "Yuklandi" });
 });
 
@@ -352,7 +353,7 @@ library.delete("/books/:id/file", staff, async (req, res) => {
   const book = await prisma.book.findUnique({ where: { id: bookId }, select: { fileUrl: true } });
   if (!book?.fileUrl) return res.status(404).json({ message: "PDF fayl yo'q" });
   await prisma.book.update({ where: { id: bookId }, data: { fileUrl: null } });
-  fs.unlink(path.resolve("uploads", book.fileUrl), () => {});
+  fs.unlink(path.join(config.uploadDir, book.fileUrl), () => {});
   res.json({ message: "O'chirildi" });
 });
 
@@ -360,7 +361,7 @@ library.delete("/books/:id/file", staff, async (req, res) => {
 library.get("/books/:id/file", allow(), async (req, res) => {
   const book = await prisma.book.findUnique({ where: { id: id.parse(req.params.id) } });
   if (!book?.fileUrl) return res.status(404).json({ message: "Fayl yo'q" });
-  res.sendFile(path.resolve("uploads", book.fileUrl));
+  res.sendFile(path.join(config.uploadDir, book.fileUrl));
 });
 
 // Bron qilish
@@ -451,27 +452,27 @@ library.get("/books/:id", allow(), async (req, res) => {
 const imageTypes: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
 const avatarUpload = multer({
   storage: multer.diskStorage({
-    destination: "uploads/avatars",
+    destination: path.join(config.uploadDir, "avatars"),
     filename: (_req, file, cb) => cb(null, `${randomUUID()}${imageTypes[file.mimetype]}`),
   }),
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, file.mimetype in imageTypes),
 });
 const removeAvatarFile = (name?: string | null) => {
-  if (name) fs.unlink(path.resolve("uploads/avatars", name), () => {});
+  if (name) fs.unlink(path.join(config.uploadDir, "avatars", name), () => {});
 };
 
 // Kitob muqovasi: JPG, PNG, WebP, 3 MB gacha
 const coverUpload = multer({
   storage: multer.diskStorage({
-    destination: "uploads/covers",
+    destination: path.join(config.uploadDir, "covers"),
     filename: (_req, file, cb) => cb(null, `${randomUUID()}${imageTypes[file.mimetype]}`),
   }),
   limits: { fileSize: 3 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, file.mimetype in imageTypes),
 });
 const removeCoverFile = (name?: string | null) => {
-  if (name) fs.unlink(path.resolve("uploads/covers", name), () => {});
+  if (name) fs.unlink(path.join(config.uploadDir, "covers", name), () => {});
 };
 
 library.post("/books/:id/cover", staff, coverUpload.single("cover"), async (req, res) => {
@@ -532,7 +533,7 @@ library.post("/me/logout-all", allow(), async (_req, res) => {
     where: { id: res.locals.user.id },
     data: { tokenVersion: { increment: 1 } },
   });
-  const token = jwt.sign({ id: user.id, role: user.role, v: user.tokenVersion }, process.env.JWT_SECRET!, { expiresIn: "8h" });
+  const token = jwt.sign({ id: user.id, role: user.role, v: user.tokenVersion }, config.jwtSecret, { expiresIn: "8h" });
   res.json({ token });
 });
 
@@ -567,12 +568,7 @@ library.post("/me/password", allow(), async (req, res) => {
     where: { id: user.id },
     data: { passwordHash: await bcrypt.hash(newPassword, 10), tokenVersion: { increment: 1 } },
   });
-  const token = jwt.sign({ id: user.id, role: user.role, v: updated.tokenVersion }, process.env.JWT_SECRET!, { expiresIn: "8h" });
+  const token = jwt.sign({ id: user.id, role: user.role, v: updated.tokenVersion }, config.jwtSecret, { expiresIn: "8h" });
   res.json({ token });
 });
 
-// Xatolarni bitta joyda ushlash
-library.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
-  res.status(400).json({ message: "So'rov noto'g'ri yoki bunday yozuv bor" });
-});

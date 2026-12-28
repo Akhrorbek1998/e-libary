@@ -1,0 +1,9 @@
+# DOMAIN=kutubxona.universitet.uz bo'lsa, HTTPS avtomatik yoqiladi.
+# DOMAIN yozilmasa, sayt http://SERVER_IP manzilida ishlaydi (HTTPS'siz).
+{$DOMAIN::80} {
+	encode gzip zstd
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy app:4000
+}
